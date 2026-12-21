@@ -25,8 +25,6 @@ const STARTERS = [
 const ALLOWED_REACTIONS = ['❤️', '😂', '🔥', '😍', '👏'];
 const ALLOWED_MSG_REACTS = ['❤️','😂','😍','😮','😢','👍','🔥'];
 function validMid(mid) { return typeof mid === 'string' && /^[a-z0-9]{4,24}$/i.test(mid) ? mid : null; }
-const ALLOWED_STICKERS = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎'];
-const ALLOWED_GIFS = ['love', 'bear', 'penguin', 'hug', 'kiss', 'cuddle', 'shiny', 'laughcat', 'pinkcat', 'mochi', 'blush', 'shy'];
 
 function id() { return crypto.randomBytes(12).toString('hex'); }
 
@@ -128,10 +126,10 @@ function containsPersonalInfo(text) {
   return false;
 }
 
-function readBody(req) {
+function readBody(req, limit = 10000) {
   return new Promise(resolve => {
     let body = '';
-    req.on('data', chunk => { body += chunk; if (body.length > 10000) req.destroy(); });
+    req.on('data', chunk => { body += chunk; if (body.length > limit) req.destroy(); });
     req.on('end', () => { try { resolve(JSON.parse(body || '{}')); } catch { resolve({}); } });
     req.on('error', () => resolve({}));
   });
@@ -149,15 +147,6 @@ const server = http.createServer(async (req, res) => {
     fs.readFile(INDEX, (err, data) => {
       if (err) { res.writeHead(500); return res.end('error'); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-      res.end(data);
-    });
-    return;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/gifs.js') {
-    fs.readFile(path.join(__dirname, 'public', 'gifs.js'), (err, data) => {
-      if (err) { res.writeHead(404); return res.end(); }
-      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
       res.end(data);
     });
     return;
@@ -193,7 +182,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
-  const body = await readBody(req);
+  const body = await readBody(req, url.pathname === '/api/image' ? 4600000 : 10000);
 
   if (url.pathname === '/api/join') {
     if (body.adult !== true) return json(res, 400, { error: 'adult_required' });
@@ -246,17 +235,18 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
 
-  if (url.pathname === '/api/sticker') {
-    const ok = (body.kind === 'sticker' && ALLOWED_STICKERS.includes(body.value)) ||
-               (body.kind === 'gif' && ALLOWED_GIFS.includes(body.value));
-    if (!ok) return json(res, 400, { error: 'bad_sticker' });
+  if (url.pathname === '/api/image') {
+    // Keyboard GIFs/stickers: forwarded as-is, never stored
+    if (typeof body.data !== 'string' ||
+        !/^data:image\/(gif|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(body.data) ||
+        body.data.length > 4400000) return json(res, 400, { error: 'bad_image' });
     const partner = client.partnerId ? clients.get(client.partnerId) : null;
     if (!partner) return json(res, 409, { error: 'no_partner' });
     const now = Date.now();
     client.msgTimes = client.msgTimes.filter(t2 => now - t2 < 10000);
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
     client.msgTimes.push(now);
-    send(partner, 'sticker', { kind: body.kind, value: body.value, mid: validMid(body.mid) });
+    send(partner, 'image', { data: body.data, mid: validMid(body.mid) });
     return json(res, 200, { ok: true });
   }
 

@@ -6,7 +6,7 @@ chats live in server memory only and disappear when people leave.
 ## Features
 - Boy/girl choice on entry; boys match with girls and girls with boys
 - Icebreaker challenge on every match
-- Stickers and GIPHY GIFs in chat
+- Send GIFs/stickers from your keyboard (paste or attach), no built-in GIF picker
 - Tap any message to react, Facebook/Instagram style
 - Star rating anytime during chat; your score is kept only on your own phone
 - Next / End / Report anytime; reported people are not matched with you again

@@ -119,6 +119,8 @@
   .react-bar.me{align-self:flex-end}
   .react-bar button{background:none;border:0;font-size:26px;cursor:pointer;padding:2px 4px;line-height:1}
   .react-bar button:active{transform:scale(1.35)}
+  .msg.photo{background:transparent;border:0;padding:2px}
+  .msg.photo img{width:210px;max-width:64vw;border-radius:16px;display:block}
   .composer{display:flex;gap:13px;align-items:flex-end}
   .composer textarea{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
     color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
@@ -196,12 +198,9 @@
     </div>
     <div id="messages"></div>
     <div class="rate-bar"><span>Rate skill:</span><div class="stars" id="chatStars"></div></div>
-    <div class="panel hidden" id="stickerPanel">
-      <div class="grid" id="stickerGrid"></div>
-      <div class="gifs" id="gifGrid"></div>
-    </div>
     <div class="composer">
-      <button class="gif-btn" id="gifBtn">GIF</button>
+      <button class="gif-btn" id="attachBtn" title="Send GIF / sticker">🖼️</button>
+      <input type="file" id="fileInput" accept="image/gif,image/png,image/jpeg,image/webp" hidden>
       <textarea id="input" rows="1" maxlength="500" placeholder="Say something fun…"></textarea>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
     </div>
@@ -330,10 +329,10 @@ function connect(){
     if (div) setBadge(div, d.emoji);
   });
   es.addEventListener('typing', () => showTyping());
-  es.addEventListener('sticker', e => {
+  es.addEventListener('image', e => {
     const d = JSON.parse(e.data);
     hideTyping();
-    addSticker(d.kind, d.value, false, d.mid);
+    addPhoto(d.data, false, d.mid);
   });
   es.addEventListener('partner_left', () => {
     if (!inChat) return;
@@ -400,60 +399,55 @@ function showTyping(){
 function hideTyping(){ const t = $('typingBubble'); if (t) t.remove(); clearTimeout(typingTimer); }
 
 
-const STICKERS = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎'];
-const GIF_IDS = ['love', 'bear', 'penguin', 'hug', 'kiss', 'cuddle', 'shiny', 'laughcat', 'pinkcat', 'mochi', 'blush', 'shy'];
-let gifsLoaded = false;
-function loadGifs(cb){
-  if (window.GIFS){ gifsLoaded = true; cb && cb(); return; }
-  const sc = document.createElement('script');
-  sc.src = '/gifs.js';
-  sc.onload = () => { gifsLoaded = true; fillGifImages(); cb && cb(); };
-  document.head.appendChild(sc);
-}
-function fillGifImages(){
-  if (!window.GIFS) return;
-  document.querySelectorAll('img[data-gif]').forEach(img => { img.src = window.GIFS[img.dataset.gif] || ''; });
-}
-STICKERS.forEach(e => {
-  const b = document.createElement('button'); b.textContent = e;
-  b.onclick = () => sendSticker('sticker', e);
-  $('stickerGrid').appendChild(b);
-});
-GIF_IDS.forEach(id => {
-  const b = document.createElement('button');
-  const img = document.createElement('img'); img.alt = id; img.dataset.gif = id;
-  b.appendChild(img);
-  b.onclick = () => sendSticker('gif', id);
-  $('gifGrid').appendChild(b);
-});
-$('gifBtn').onclick = () => {
-  const panel = $('stickerPanel');
-  panel.classList.toggle('hidden');
-  if (!panel.classList.contains('hidden')) loadGifs();
-};
-function addSticker(kind, value, mine, mid){
+// Keyboard GIFs/stickers arrive as images: paste, attach button, or drag & drop
+function addPhoto(dataUrl, mine, mid){
   const div = document.createElement('div');
-  if (kind === 'gif'){
-    div.className = 'msg gif' + (mine ? ' me' : '');
-    const img = document.createElement('img'); img.alt = 'GIF'; img.dataset.gif = value;
-    if (window.GIFS) img.src = window.GIFS[value] || ''; else loadGifs();
-    div.appendChild(img);
-  } else {
-    div.className = 'msg sticker' + (mine ? ' me' : '');
-    div.textContent = value;
-  }
+  div.className = 'msg photo' + (mine ? ' me' : '');
+  const img = document.createElement('img'); img.alt = 'GIF'; img.src = dataUrl;
+  div.appendChild(img);
   if (mid){ div.dataset.mid = mid; div.onclick = () => openReactBar(div); }
   $('messages').appendChild(div);
+  img.onload = () => $('messages').scrollTop = $('messages').scrollHeight;
   $('messages').scrollTop = $('messages').scrollHeight;
 }
-async function sendSticker(kind, value){
-  if (!inChat) return;
+async function sendImageFile(file){
+  if (!inChat || !file) return;
+  if (!/^image\/(gif|png|jpeg|webp)$/.test(file.type)){ toast('Only GIF / sticker images 🙏'); return; }
+  let blob = file;
+  if (file.type !== 'image/gif' && file.size > 600 * 1024) blob = await shrinkImage(file);
+  if (blob.size > 3 * 1024 * 1024){ toast('Too big, max 3 MB 🙏'); return; }
+  const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
   const mid = newMid();
-  const {status} = await post('/api/sticker', {kind, value, mid});
+  const {status} = await post('/api/image', {data: dataUrl, mid});
   if (status !== 200){ toast('Not sent, try again'); return; }
-  addSticker(kind, value, true, mid);
-  $('stickerPanel').classList.add('hidden');
+  addPhoto(dataUrl, true, mid);
 }
+function shrinkImage(file){
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 720 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => res(b || file), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => res(file);
+    img.src = URL.createObjectURL(file);
+  });
+}
+$('attachBtn').onclick = () => $('fileInput').click();
+$('fileInput').onchange = e => { sendImageFile(e.target.files[0]); e.target.value = ''; };
+document.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item){ e.preventDefault(); sendImageFile(item.getAsFile()); }
+});
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const file = [...(e.dataTransfer?.files || [])].find(f => f.type.startsWith('image/'));
+  if (file) sendImageFile(file);
+});
 
 async function sendMessage(){
   const text = $('input').value.trim();

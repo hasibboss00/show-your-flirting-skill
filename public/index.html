@@ -99,7 +99,6 @@
   .chat-actions{display:flex;gap:9px;margin-top:11px}
   .chat-actions button{flex:1;padding:13px;border-radius:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid var(--border)}
   #nextBtn{background:linear-gradient(135deg,var(--orange),var(--pink));color:#fff;border:0}
-  #endBtn{background:var(--card);color:var(--text)}
 
   /* ---------- rating sheet ---------- */
   .overlay{position:fixed;inset:0;background:rgba(10,3,18,.72);display:grid;place-items:end center;z-index:10;backdrop-filter:blur(4px)}
@@ -168,7 +167,6 @@
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
     </div>
     <div class="chat-actions">
-      <button id="endBtn">End chat</button>
       <button id="nextBtn">Next person →</button>
     </div>
   </section>
@@ -350,15 +348,6 @@ $('reportBtn').onclick = async () => {
   await post('/api/report');
   toast('Reported');
   show('searchScreen'); refreshStats();
-};
-$('endBtn').onclick = async () => {
-  if (inChat){ score.chats++; saveScore(); }
-  inChat = false;
-  await post('/api/leave');
-  if (es) es.close();
-  myId = null;
-  openRating('Chat ended!');
-  $('rateNextBtn').textContent = 'Start chatting again 🔥';
 };
 $('rateNextBtn').onclick = async () => {
   closeRating();

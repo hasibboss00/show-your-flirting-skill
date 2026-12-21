@@ -11,14 +11,16 @@
     --bg:#14081f;--card:rgba(255,255,255,.07);--border:rgba(255,255,255,.14);
     --text:#fff5fa;--muted:#cdb8d9;--pink:#ff4d8d;--purple:#8b5cf6;--orange:#ff9a3d;
   }
-  html,body{height:100%}
+  html{height:100%;background:#14081f}
   body{
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
-    background:radial-gradient(900px 600px at 15% -10%,#5b21b6 0%,transparent 55%),
-               radial-gradient(800px 550px at 110% 110%,#be185d 0%,transparent 55%),
-               var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:#14081f;
     color:var(--text);min-height:100dvh;display:flex;flex-direction:column;align-items:center;
   }
+  body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+    radial-gradient(900px 600px at 15% -10%,#5b21b6 0%,transparent 55%),
+    radial-gradient(800px 550px at 110% 110%,#be185d 0%,transparent 55%),
+    #14081f}
   .wrap{width:100%;max-width:520px;padding:20px 16px 32px;flex:1;display:flex;flex-direction:column}
   .hidden{display:none!important}
 
@@ -29,7 +31,6 @@
   .logo .mark svg{width:26px;height:26px;fill:#fff}
   h1{font-size:clamp(30px,8vw,42px);line-height:1.12;text-align:center;margin-top:18px;font-weight:900;letter-spacing:-.5px}
   h1 .grad{background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tagline{text-align:center;color:var(--muted);margin-top:10px;font-size:16px;line-height:1.55}
   .online-pill{margin:18px auto 0;display:flex;align-items:center;gap:8px;background:var(--card);
     border:1px solid var(--border);border-radius:999px;padding:8px 16px;font-size:14px;width:fit-content}
   .dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.8s infinite}
@@ -131,9 +132,8 @@
       <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.2 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.5 0 5.3 3.6 3.7 6.7C19.5 16.3 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg></div>
     </div>
     <h1>Show Your<br><span class="grad">Flirting Skill</span> 💘</h1>
-    <p class="tagline">No name. No photo. No account.<br>Chat with a stranger<br>and show how good your flirting skill is!</p>
 
-    <div class="online-pill"><span class="dot"></span><span id="onlineText">Checking who is online…</span></div>
+    <div class="online-pill"><span class="dot"></span><span id="onlineText">Checking…</span></div>
 
     <div class="card" id="scoreCard">
       <div class="score-row">
@@ -142,15 +142,11 @@
         <div><b id="myHearts">0</b><span>Hearts ❤️</span></div>
       </div>
     </div>
-<div class="card rules">
-      Be respectful. Phone numbers, social IDs and links are blocked by the system.
-      Not enjoying it? Tap <b>Next</b> anytime for a new person, or <b>Report</b> and you will never be matched with them again.
-      Chats are deleted when they end. Nothing is saved.
-    </div>
+<div class="card rules">Be respectful. No phone numbers or links. Chats are not saved.</div>
 
     <label class="age">
       <input type="checkbox" id="ageCheck">
-      <span>I am 18 or older and I agree to follow the rules above.</span>
+      <span>I am 18+ and agree to the rules.</span>
     </label>
 
     <button class="start" id="startBtn" disabled>Start chatting 🔥</button>
@@ -159,8 +155,8 @@
   <!-- SEARCHING -->
   <section id="searchScreen" class="hidden searching">
     <div class="radar">💘</div>
-    <h2>Finding someone for you…</h2>
-    <p id="searchText">Hang on a moment — as soon as someone comes online, we will connect you.</p>
+    <h2>Finding someone…</h2>
+    <p id="searchText">Please wait…</p>
     <button class="ghost-btn" id="shareBtn">Share the link 📤</button>
     <button class="ghost-btn" id="cancelSearchBtn">Cancel</button>
   </section>
@@ -190,7 +186,7 @@
 <div class="overlay hidden" id="ratingOverlay">
   <div class="sheet">
     <h2 id="ratingTitle">Chat ended!</h2>
-    <p>How was their flirting skill? Give them stars —<br>they will see it on their score.</p>
+    <p>Rate their flirting skill:</p>
     <div class="stars" id="stars"></div>
     <button class="start" id="rateNextBtn">Find a new person 🔥</button>
     <button class="ghost-btn" id="rateHomeBtn" style="margin-top:10px;width:100%">Back to home</button>
@@ -253,12 +249,12 @@ async function refreshStats(){
   try {
     const s = await (await fetch('/api/stats')).json();
     $('onlineText').textContent = s.online > 0
-      ? `${bn(s.online)} people online now`
-      : 'Nobody is online yet — be the first!';
+      ? `${bn(s.online)} online now`
+      : 'Nobody online yet';
     if (!$('searchScreen').classList.contains('hidden'))
       $('searchText').textContent = s.online <= 1
-        ? 'You are the only one online right now. Share the link with a friend and the chat will start as soon as they join!'
-        : `${bn(s.online)} people online — connecting you with someone…`;
+        ? 'Only you online. Share the link with a friend!'
+        : `${bn(s.online)} online — connecting…`;
   } catch {}
 }
 refreshStats(); setInterval(refreshStats, 5000);
@@ -272,7 +268,7 @@ $('ageCheck').onchange = e => $('startBtn').disabled = !e.target.checked;
 $('startBtn').onclick = async () => {
   $('startBtn').disabled = true;
   const {body} = await post('/api/join', {adult: true, interests: []});
-  if (!body.id){ toast('Something went wrong, please try again'); $('startBtn').disabled = false; return; }
+  if (!body.id){ toast('Something went wrong'); $('startBtn').disabled = false; return; }
   myId = body.id;
   connect();
   show('searchScreen'); refreshStats();
@@ -285,7 +281,7 @@ function connect(){
     const d = JSON.parse(e.data);
     inChat = true; meter = 5; updateMeter();
     $('messages').innerHTML = '';
-    addMsg('Connected! Your stranger is online — start talking 💬', 'sys');
+    addMsg('Connected! Say hello 💬', 'sys');
     if (d.starter) addMsg(d.starter, 'starter');
     $('chatSub').textContent = 'Online';
     show('chatScreen');
@@ -312,7 +308,7 @@ function connect(){
   es.addEventListener('rated', e => {
     const stars = JSON.parse(e.data).stars;
     score.stars += stars; score.ratings++; saveScore();
-    toast(`You got ${bn(stars)} stars for your flirting skill ⭐`);
+    toast(`You got ${bn(stars)} stars ⭐`);
   });
   es.addEventListener('stats', refreshStats);
 }
@@ -341,7 +337,7 @@ async function sendMessage(){
   const text = $('input').value.trim();
   if (!text || !inChat) return;
   const {status} = await post('/api/message', {text});
-  if (status === 422){ toast('Phone numbers, links and social IDs are not allowed 🙏'); return; }
+  if (status === 422){ toast('No phone numbers or links 🙏'); return; }
   if (status === 429){ toast('Slow down a little 😅'); return; }
   if (status !== 200){ toast('Message not sent, try again'); return; }
   $('input').value = ''; $('input').style.height = 'auto';
@@ -376,7 +372,7 @@ $('reportBtn').onclick = async () => {
   if (!inChat) return;
   inChat = false; score.chats++; saveScore();
   await post('/api/report');
-  toast('Reported — you will not be matched with them again');
+  toast('Reported');
   show('searchScreen'); refreshStats();
 };
 $('endBtn').onclick = async () => {
@@ -411,7 +407,7 @@ $('cancelSearchBtn').onclick = async () => {
 $('shareBtn').onclick = async () => {
   const data = {title: 'Show Your Flirting Skill', text: 'Chat with a stranger and show your flirting skill 💘', url: location.href};
   if (navigator.share){ try { await navigator.share(data); } catch {} }
-  else { await navigator.clipboard.writeText(location.href); toast('Link copied — send it to a friend 📤'); }
+  else { await navigator.clipboard.writeText(location.href); toast('Link copied 📤'); }
 };
 window.addEventListener('beforeunload', () => {
   if (myId) navigator.sendBeacon('/api/leave', JSON.stringify({id: myId}));

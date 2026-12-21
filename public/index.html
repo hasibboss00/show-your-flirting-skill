@@ -122,9 +122,11 @@
   .msg.photo{background:transparent;border:0;padding:2px}
   .msg.photo img{width:210px;max-width:64vw;border-radius:16px;display:block}
   .composer{display:flex;gap:13px;align-items:flex-end}
-  .composer textarea{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
+  .composer #input{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
     color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
-  .composer textarea:focus{border-color:var(--pink)}
+  .composer #input:focus{border-color:var(--pink)}
+  .composer #input{max-height:110px;overflow-y:auto;word-break:break-word;white-space:pre-wrap;outline:none;cursor:text}
+  .composer #input:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
   .send{width:52px;height:52px;flex:none;border:0;border-radius:17px;cursor:pointer;color:#fff;font-size:21px;
     background:linear-gradient(135deg,var(--pink),var(--purple))}
   .chat-actions{display:flex;gap:9px;margin-top:11px}
@@ -201,7 +203,7 @@
     <div class="composer">
       <button class="gif-btn" id="attachBtn" title="Send GIF / sticker">🖼️</button>
       <input type="file" id="fileInput" accept="image/gif,image/png,image/jpeg,image/webp" hidden>
-      <textarea id="input" rows="1" maxlength="500" placeholder="Say something fun…"></textarea>
+      <div id="input" contenteditable="true" role="textbox" aria-label="Message" data-placeholder="Say something fun…"></div>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
     </div>
     <div class="chat-actions">
@@ -450,25 +452,28 @@ document.addEventListener('drop', e => {
 });
 
 async function sendMessage(){
-  const text = $('input').value.trim();
+  const text = $('input').innerText.replace(/\u00a0/g,' ').trim().slice(0,500);
   if (!text || !inChat) return;
   const mid = newMid();
   const {status} = await post('/api/message', {text, mid});
   if (status === 422){ toast('No phone numbers or links 🙏'); return; }
   if (status === 429){ toast('Slow down a little 😅'); return; }
   if (status !== 200){ toast('Message not sent, try again'); return; }
-  $('input').value = ''; $('input').style.height = 'auto';
+  $('input').innerHTML = '';
   addMsg(text, 'me', mid);
 }
 $('sendBtn').onclick = sendMessage;
 $('input').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
 });
-$('input').addEventListener('input', e => {
-  e.target.style.height = 'auto';
-  e.target.style.height = Math.min(110, e.target.scrollHeight) + 'px';
+$('input').addEventListener('input', () => {
   const now = Date.now();
   if (now - lastTypingSent > 2000){ lastTypingSent = now; post('/api/typing'); }
+});
+// Gboard GIF/sticker insert arrives as rich content on the editable box
+$('input').addEventListener('beforeinput', e => {
+  const files = e.dataTransfer ? [...e.dataTransfer.files].filter(f => f.type.startsWith('image/')) : [];
+  if (files.length){ e.preventDefault(); files.forEach(sendImageFile); }
 });
 
 function openRating(title){

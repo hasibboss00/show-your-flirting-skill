@@ -216,7 +216,6 @@
     <div class="gif-panel hidden" id="gifPanel">
       <div class="chips" id="gifChips"></div>
       <div class="grid" id="gifGrid"></div>
-      <div class="stickers" id="stickerGrid"></div>
     </div>
     <div class="composer">
       <button class="gif-btn" id="gifBtn">GIF</button>
@@ -514,17 +513,6 @@ function renderGifPanel(){
     b.onclick = () => sendGifUrl(url);
     $('gifGrid').appendChild(b);
   });
-  $('stickerGrid').innerHTML = '';
-  STICKER_LIB.forEach(e => {
-    const b = document.createElement('button'); b.textContent = e;
-    b.onclick = async () => {
-      if (!inChat) return;
-      const mid = newMid();
-      const {status} = await post('/api/message', {text: e, mid});
-      if (status === 200){ addMsg(e, 'me', mid); $('gifPanel').classList.add('hidden'); $('input').focus({preventScroll:true}); }
-    };
-    $('stickerGrid').appendChild(b);
-  });
 }
 async function sendGifUrl(url){
   if (!inChat) return;
@@ -534,11 +522,14 @@ async function sendGifUrl(url){
   addPhoto(url, true, mid);
   $('gifPanel').classList.add('hidden');
   $('input').focus({preventScroll:true});
+  scrollBottom();
 }
 $('gifBtn').onclick = () => {
   const panel = $('gifPanel');
+  const opening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
-  if (!panel.classList.contains('hidden')){ renderGifPanel(); scrollBottom(); }
+  if (opening){ renderGifPanel(); $('input').blur(); scrollBottom(); } // keyboard goes down, panel takes its place
+  else $('input').focus({preventScroll:true}); // back to typing
 };
 
 async function sendMessage(){
@@ -555,7 +546,6 @@ async function sendMessage(){
 }
 $('sendBtn').addEventListener('pointerdown', e => e.preventDefault()); // keep keyboard open
 $('sendBtn').onclick = sendMessage;
-$('gifBtn').addEventListener('pointerdown', e => { if (document.activeElement === $('input')) e.preventDefault(); });
 $('input').addEventListener('focus', scrollBottom);
 if (window.visualViewport) visualViewport.addEventListener('resize', scrollBottom);
 $('input').addEventListener('keydown', e => {

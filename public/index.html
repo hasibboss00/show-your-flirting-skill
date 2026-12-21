@@ -90,6 +90,19 @@
     border-radius:14px;padding:7px 13px;margin-bottom:11px;font-size:13.5px}
   .rate-bar .stars{margin:0;gap:2px}
   .rate-bar .stars button{font-size:25px}
+  .gif-btn{flex:none;height:52px;padding:0 14px;border:1px solid var(--border);border-radius:17px;cursor:pointer;
+    background:var(--card);color:var(--text);font-weight:800;font-size:13px;font-family:inherit}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px;margin-bottom:11px}
+  .panel .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .panel .grid button{background:rgba(255,255,255,.05);border:0;border-radius:13px;font-size:31px;padding:7px 0;cursor:pointer}
+  .panel .grid button:active{transform:scale(1.15)}
+  .panel .gifs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .panel .gifs button{background:rgba(255,255,255,.05);border:0;border-radius:13px;padding:4px;cursor:pointer}
+  .panel .gifs img{width:100%;display:block}
+  .msg.sticker{background:transparent;border:0;font-size:66px;padding:2px 6px;line-height:1.15;animation:bounce .55s ease}
+  .msg.gif{background:transparent;border:0;padding:2px}
+  .msg.gif img{width:150px;display:block}
+  @keyframes bounce{0%{transform:scale(.4)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
   .composer{display:flex;gap:9px;align-items:flex-end}
   .composer textarea{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
     color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
@@ -162,7 +175,12 @@
     </div>
     <div id="messages"></div>
     <div class="rate-bar"><span>Rate skill:</span><div class="stars" id="chatStars"></div></div>
+    <div class="panel hidden" id="stickerPanel">
+      <div class="grid" id="stickerGrid"></div>
+      <div class="gifs" id="gifGrid"></div>
+    </div>
     <div class="composer">
+      <button class="gif-btn" id="gifBtn">GIF</button>
       <textarea id="input" rows="1" maxlength="500" placeholder="Say something fun…"></textarea>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
     </div>
@@ -275,6 +293,11 @@ function connect(){
     addMsg(JSON.parse(e.data).text, 'them');
   });
   es.addEventListener('typing', () => showTyping());
+  es.addEventListener('sticker', e => {
+    const d = JSON.parse(e.data);
+    hideTyping();
+    addSticker(d.kind, d.value, false);
+  });
   es.addEventListener('partner_left', () => {
     if (!inChat) return;
     inChat = false; score.chats++; saveScore();
@@ -308,6 +331,59 @@ function showTyping(){
 }
 function hideTyping(){ const t = $('typingBubble'); if (t) t.remove(); clearTimeout(typingTimer); }
 
+
+const STICKERS = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎'];
+const GIF_IDS = ['hearts','beat','fire','kiss','laugh','wink','star'];
+let gifsLoaded = false;
+function loadGifs(cb){
+  if (window.GIFS){ gifsLoaded = true; cb && cb(); return; }
+  const sc = document.createElement('script');
+  sc.src = '/gifs.js';
+  sc.onload = () => { gifsLoaded = true; fillGifImages(); cb && cb(); };
+  document.head.appendChild(sc);
+}
+function fillGifImages(){
+  if (!window.GIFS) return;
+  document.querySelectorAll('img[data-gif]').forEach(img => { img.src = window.GIFS[img.dataset.gif] || ''; });
+}
+STICKERS.forEach(e => {
+  const b = document.createElement('button'); b.textContent = e;
+  b.onclick = () => sendSticker('sticker', e);
+  $('stickerGrid').appendChild(b);
+});
+GIF_IDS.forEach(id => {
+  const b = document.createElement('button');
+  const img = document.createElement('img'); img.alt = id; img.dataset.gif = id;
+  b.appendChild(img);
+  b.onclick = () => sendSticker('gif', id);
+  $('gifGrid').appendChild(b);
+});
+$('gifBtn').onclick = () => {
+  const panel = $('stickerPanel');
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) loadGifs();
+};
+function addSticker(kind, value, mine){
+  const div = document.createElement('div');
+  if (kind === 'gif'){
+    div.className = 'msg gif' + (mine ? ' me' : '');
+    const img = document.createElement('img'); img.alt = 'GIF'; img.dataset.gif = value;
+    if (window.GIFS) img.src = window.GIFS[value] || ''; else loadGifs();
+    div.appendChild(img);
+  } else {
+    div.className = 'msg sticker' + (mine ? ' me' : '');
+    div.textContent = value;
+  }
+  $('messages').appendChild(div);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+async function sendSticker(kind, value){
+  if (!inChat) return;
+  const {status} = await post('/api/sticker', {kind, value});
+  if (status !== 200){ toast('Not sent, try again'); return; }
+  addSticker(kind, value, true);
+  $('stickerPanel').classList.add('hidden');
+}
 
 async function sendMessage(){
   const text = $('input').value.trim();

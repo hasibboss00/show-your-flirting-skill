@@ -23,6 +23,8 @@ const STARTERS = [
 ];
 
 const ALLOWED_REACTIONS = ['❤️', '😂', '🔥', '😍', '👏'];
+const ALLOWED_STICKERS = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎'];
+const ALLOWED_GIFS = ['hearts','beat','fire','kiss','laugh','wink','star'];
 
 function id() { return crypto.randomBytes(12).toString('hex'); }
 
@@ -152,6 +154,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && url.pathname === '/gifs.js') {
+    fs.readFile(path.join(__dirname, 'public', 'gifs.js'), (err, data) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
+      res.end(data);
+    });
+    return;
+  }
+
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, ...stats() });
   if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, stats());
 
@@ -231,6 +242,20 @@ const server = http.createServer(async (req, res) => {
     const partner = client.partnerId ? clients.get(client.partnerId) : null;
     if (!partner) return json(res, 409, { error: 'no_partner' });
     send(partner, 'reaction', { emoji: body.emoji });
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/sticker') {
+    const ok = (body.kind === 'sticker' && ALLOWED_STICKERS.includes(body.value)) ||
+               (body.kind === 'gif' && ALLOWED_GIFS.includes(body.value));
+    if (!ok) return json(res, 400, { error: 'bad_sticker' });
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    const now = Date.now();
+    client.msgTimes = client.msgTimes.filter(t2 => now - t2 < 10000);
+    if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
+    client.msgTimes.push(now);
+    send(partner, 'sticker', { kind: body.kind, value: body.value });
     return json(res, 200, { ok: true });
   }
 

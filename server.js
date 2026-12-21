@@ -23,6 +23,8 @@ const STARTERS = [
 ];
 
 const ALLOWED_REACTIONS = ['❤️', '😂', '🔥', '😍', '👏'];
+const ALLOWED_MSG_REACTS = ['❤️','😂','😍','😮','😢','👍','🔥'];
+function validMid(mid) { return typeof mid === 'string' && /^[a-z0-9]{4,24}$/i.test(mid) ? mid : null; }
 const ALLOWED_STICKERS = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎'];
 const ALLOWED_GIFS = ['love', 'bear', 'penguin', 'hug', 'kiss', 'cuddle', 'shiny', 'laughcat', 'pinkcat', 'mochi', 'blush', 'shy'];
 
@@ -226,7 +228,7 @@ const server = http.createServer(async (req, res) => {
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
     if (containsPersonalInfo(text)) return json(res, 422, { error: 'personal_info' });
     client.msgTimes.push(now);
-    send(partner, 'message', { text, at: now });
+    send(partner, 'message', { text, mid: validMid(body.mid), at: now });
     return json(res, 200, { ok: true });
   }
 
@@ -254,7 +256,17 @@ const server = http.createServer(async (req, res) => {
     client.msgTimes = client.msgTimes.filter(t2 => now - t2 < 10000);
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
     client.msgTimes.push(now);
-    send(partner, 'sticker', { kind: body.kind, value: body.value });
+    send(partner, 'sticker', { kind: body.kind, value: body.value, mid: validMid(body.mid) });
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/msgreact') {
+    const mid = validMid(body.mid);
+    if (!mid) return json(res, 400, { error: 'bad_mid' });
+    if (body.emoji !== null && !ALLOWED_MSG_REACTS.includes(body.emoji)) return json(res, 400, { error: 'bad_emoji' });
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    send(partner, 'msgreact', { mid, emoji: body.emoji });
     return json(res, 200, { ok: true });
   }
 

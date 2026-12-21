@@ -15,13 +15,13 @@
   body{
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:#14081f;
-    color:var(--text);min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+    color:var(--text);height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;overscroll-behavior:none;
   }
   body::before{content:"";position:fixed;inset:0;z-index:-1;background:
     radial-gradient(900px 600px at 15% -10%,#5b21b6 0%,transparent 55%),
     radial-gradient(800px 550px at 110% 110%,#be185d 0%,transparent 55%),
     #14081f}
-  .wrap{width:100%;max-width:520px;padding:20px 16px 32px;flex:1;display:flex;flex-direction:column}
+  .wrap{width:100%;max-width:520px;padding:20px 16px calc(18px + env(safe-area-inset-bottom));flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
   .hidden{display:none!important}
 
   /* ---------- home ---------- */
@@ -79,7 +79,7 @@
   .chat-head .who span{font-size:12.5px;color:var(--muted)}
   .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;
     padding:9px 12px;font-size:13px;cursor:pointer;font-family:inherit}
-  #messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 12px;min-height:180px}
+  #messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 14px;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .msg{max-width:80%;padding:11px 15px;border-radius:19px;line-height:1.5;font-size:15.5px;word-wrap:break-word;white-space:pre-wrap;animation:pop .18s ease}
   @keyframes pop{from{opacity:0;transform:translateY(6px)}}
   .msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--pink),var(--purple));border-bottom-right-radius:6px}
@@ -371,13 +371,19 @@ function connect(){
   es.addEventListener('stats', refreshStats);
 }
 
+function scrollBottom(){
+  const m = $('messages');
+  requestAnimationFrame(() => { m.scrollTop = m.scrollHeight; });
+  setTimeout(() => { m.scrollTop = m.scrollHeight; }, 60);
+  setTimeout(() => { m.scrollTop = m.scrollHeight; }, 320);
+}
 function newMid(){ return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function addMsg(text, cls, mid){
   const div = document.createElement('div');
   div.className = 'msg ' + cls; div.textContent = text;
   if (cls === 'me' || cls === 'them'){ mid = mid || newMid(); div.dataset.mid = mid; wireReact(div); }
   $('messages').appendChild(div);
-  $('messages').scrollTop = $('messages').scrollHeight;
+  scrollBottom();
 }
 const REACT_EMOJIS = ['❤️','😂','😍','😮','😢','👍','🔥'];
 // Messenger style: long-press a message to react. Nothing shows until you do.
@@ -429,7 +435,7 @@ function showTyping(){
   div.className = 'typing'; div.id = 'typingBubble';
   div.innerHTML = '<i></i><i></i><i></i>';
   $('messages').appendChild(div);
-  $('messages').scrollTop = $('messages').scrollHeight;
+  scrollBottom();
   typingTimer = setTimeout(hideTyping, 3500);
 }
 function hideTyping(){ const t = $('typingBubble'); if (t) t.remove(); clearTimeout(typingTimer); }
@@ -443,8 +449,8 @@ function addPhoto(dataUrl, mine, mid){
   div.appendChild(img);
   mid = mid || newMid(); div.dataset.mid = mid; wireReact(div);
   $('messages').appendChild(div);
-  img.onload = () => $('messages').scrollTop = $('messages').scrollHeight;
-  $('messages').scrollTop = $('messages').scrollHeight;
+  img.onload = scrollBottom;
+  scrollBottom();
 }
 async function sendImageFile(file){
   if (!inChat || !file) return;
@@ -515,7 +521,7 @@ function renderGifPanel(){
       if (!inChat) return;
       const mid = newMid();
       const {status} = await post('/api/message', {text: e, mid});
-      if (status === 200){ addMsg(e, 'me', mid); $('gifPanel').classList.add('hidden'); }
+      if (status === 200){ addMsg(e, 'me', mid); $('gifPanel').classList.add('hidden'); $('input').focus({preventScroll:true}); }
     };
     $('stickerGrid').appendChild(b);
   });
@@ -527,11 +533,12 @@ async function sendGifUrl(url){
   if (status !== 200){ toast('Not sent, try again'); return; }
   addPhoto(url, true, mid);
   $('gifPanel').classList.add('hidden');
+  $('input').focus({preventScroll:true});
 }
 $('gifBtn').onclick = () => {
   const panel = $('gifPanel');
   panel.classList.toggle('hidden');
-  if (!panel.classList.contains('hidden')) renderGifPanel();
+  if (!panel.classList.contains('hidden')){ renderGifPanel(); scrollBottom(); }
 };
 
 async function sendMessage(){
@@ -544,8 +551,13 @@ async function sendMessage(){
   if (status !== 200){ toast('Message not sent, try again'); return; }
   $('input').innerHTML = '';
   addMsg(text, 'me', mid);
+  $('input').focus({preventScroll:true}); // keyboard stays up, like Messenger
 }
+$('sendBtn').addEventListener('pointerdown', e => e.preventDefault()); // keep keyboard open
 $('sendBtn').onclick = sendMessage;
+$('gifBtn').addEventListener('pointerdown', e => { if (document.activeElement === $('input')) e.preventDefault(); });
+$('input').addEventListener('focus', scrollBottom);
+if (window.visualViewport) visualViewport.addEventListener('resize', scrollBottom);
 $('input').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
 });

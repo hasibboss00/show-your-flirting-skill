@@ -14,12 +14,12 @@ const queue = []; // ids waiting for a match, in arrival order
 const noRematch = new Map(); // "idA|idB" -> expiry timestamp
 
 const STARTERS = [
-  'চ্যালেঞ্জ: প্রথম লাইনেই ওকে হাসাতে পারো?',
-  'চ্যালেঞ্জ: “হাই” না বলে কথা শুরু করো!',
-  'চ্যালেঞ্জ: এক লাইনে নিজেকে ইন্টারেস্টিং করে তোলো!',
-  'প্রশ্ন দিয়ে শুরু করো: আজকের সবচেয়ে মজার ঘটনা কী?',
-  'চ্যালেঞ্জ: ওর পছন্দের খাবার আন্দাজ করো!',
-  'চ্যালেঞ্জ: তিনটা শব্দে নিজেকে বর্ণনা করো!',
+  'Challenge: make them laugh with your very first line!',
+  'Challenge: start the chat without saying "hi"!',
+  'Challenge: make yourself interesting in one line!',
+  'Start with a question: what was the funniest thing today?',
+  'Challenge: guess their favourite food!',
+  'Challenge: describe yourself in three words!',
 ];
 
 const ALLOWED_REACTIONS = ['❤️', '😂', '🔥', '😍', '👏'];

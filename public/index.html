@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Show Your Flirting Skill — অচেনা মানুষের সাথে চ্যাট</title>
-<meta name="description" content="নাম ছাড়া, অ্যাকাউন্ট ছাড়া অচেনা মানুষের সাথে চ্যাট করো আর তোমার ফ্লার্টিং স্কিল দেখাও।">
+<title>Show Your Flirting Skill — Chat with a Stranger</title>
+<meta name="description" content="Chat with a stranger, no name, no account. Show your flirting skill.">
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   :root{
@@ -131,64 +131,57 @@
       <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.2 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.5 0 5.3 3.6 3.7 6.7C19.5 16.3 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg></div>
     </div>
     <h1>Show Your<br><span class="grad">Flirting Skill</span> 💘</h1>
-    <p class="tagline">নাম নেই, ছবি নেই, অ্যাকাউন্ট নেই।<br>অচেনা একজন মানুষের সাথে চ্যাট করো,<br>আর দেখাও তোমার ফ্লার্টিং স্কিল কতটা!</p>
+    <p class="tagline">No name. No photo. No account.<br>Chat with a stranger<br>and show how good your flirting skill is!</p>
 
-    <div class="online-pill"><span class="dot"></span><span id="onlineText">অনলাইন দেখা হচ্ছে…</span></div>
+    <div class="online-pill"><span class="dot"></span><span id="onlineText">Checking who is online…</span></div>
 
     <div class="card" id="scoreCard">
       <div class="score-row">
-        <div><b id="myChats">০</b><span>মোট চ্যাট</span></div>
-        <div><b id="myAvg">—</b><span>স্কিল রেটিং</span></div>
-        <div><b id="myHearts">০</b><span>পাওয়া ❤️</span></div>
+        <div><b id="myChats">0</b><span>Total chats</span></div>
+        <div><b id="myAvg">—</b><span>Skill rating</span></div>
+        <div><b id="myHearts">0</b><span>Hearts ❤️</span></div>
       </div>
     </div>
-
-    <div class="card">
-      <h2>তোমার পছন্দ বেছে নাও (সর্বোচ্চ ৩টা) — একই পছন্দের মানুষ আগে মিলবে</h2>
-      <div class="chips" id="interestChips"></div>
-    </div>
-
-    <div class="card rules">
-      সম্মান দিয়ে কথা বলো। ফোন নম্বর, ফেসবুক, লিংক — এসব দেওয়া যাবে না, সিস্টেম আটকে দেবে।
-      খারাপ লাগলে যেকোনো সময় <b>Next</b> চাপলেই নতুন মানুষ, আর <b>Report</b> করলে ওই মানুষ আর আসবে না।
-      চ্যাট শেষ হলেই সব মুছে যায়, কিছুই সেভ থাকে না।
+<div class="card rules">
+      Be respectful. Phone numbers, social IDs and links are blocked by the system.
+      Not enjoying it? Tap <b>Next</b> anytime for a new person, or <b>Report</b> and you will never be matched with them again.
+      Chats are deleted when they end. Nothing is saved.
     </div>
 
     <label class="age">
       <input type="checkbox" id="ageCheck">
-      <span>আমার বয়স ১৮ বছর বা তার বেশি, আর আমি উপরের নিয়মগুলো মেনে চলব।</span>
+      <span>I am 18 or older and I agree to follow the rules above.</span>
     </label>
 
-    <button class="start" id="startBtn" disabled>চ্যাট শুরু করো 🔥</button>
-    <p class="foot">শুধু লেখায় চ্যাট • কোনো সাইনআপ নেই • চ্যাট সেভ হয় না<br>বন্ধুকে লিংকটা পাঠাও, তাহলেই তাড়াতাড়ি মানুষ পাবে!</p>
+    <button class="start" id="startBtn" disabled>Start chatting 🔥</button>
   </section>
 
   <!-- SEARCHING -->
   <section id="searchScreen" class="hidden searching">
     <div class="radar">💘</div>
-    <h2>তোমার জন্য মানুষ খুঁজছি…</h2>
-    <p id="searchText">একটু অপেক্ষা করো, কেউ অনলাইনে এলেই সাথে সাথে মিলিয়ে দেব।</p>
-    <button class="ghost-btn" id="shareBtn">বন্ধুকে লিংক পাঠাও 📤</button>
-    <button class="ghost-btn" id="cancelSearchBtn">বাতিল করো</button>
+    <h2>Finding someone for you…</h2>
+    <p id="searchText">Hang on a moment — as soon as someone comes online, we will connect you.</p>
+    <button class="ghost-btn" id="shareBtn">Share the link 📤</button>
+    <button class="ghost-btn" id="cancelSearchBtn">Cancel</button>
   </section>
 
   <!-- CHAT -->
   <section id="chatScreen" class="hidden">
     <div class="chat-head">
       <div class="avatar">🫣</div>
-      <div class="who"><b>অচেনা মানুষ</b><span id="chatSub">অনলাইনে আছে</span></div>
+      <div class="who"><b>Stranger</b><span id="chatSub">Online</span></div>
       <button class="icon-btn" id="reportBtn">⚠️ Report</button>
     </div>
-    <div class="meter"><span>💘 স্কিল মিটার</span><div class="bar"><div class="fill" id="meterFill"></div></div><b id="meterPct">৫%</b></div>
+    <div class="meter"><span>💘 Skill meter</span><div class="bar"><div class="fill" id="meterFill"></div></div><b id="meterPct">5%</b></div>
     <div id="messages"></div>
     <div class="reactions" id="reactionBar"></div>
     <div class="composer">
-      <textarea id="input" rows="1" maxlength="500" placeholder="কিছু একটা মজার লিখো…"></textarea>
-      <button class="send" id="sendBtn" aria-label="পাঠাও">➤</button>
+      <textarea id="input" rows="1" maxlength="500" placeholder="Say something fun…"></textarea>
+      <button class="send" id="sendBtn" aria-label="Send">➤</button>
     </div>
     <div class="chat-actions">
-      <button id="endBtn">শেষ করো</button>
-      <button id="nextBtn">Next মানুষ →</button>
+      <button id="endBtn">End chat</button>
+      <button id="nextBtn">Next person →</button>
     </div>
   </section>
 </div>
@@ -196,11 +189,11 @@
 <!-- RATING -->
 <div class="overlay hidden" id="ratingOverlay">
   <div class="sheet">
-    <h2 id="ratingTitle">চ্যাট শেষ!</h2>
-    <p>ওর ফ্লার্টিং স্কিল কেমন ছিল? স্টার দিয়ে জানিয়ে দাও,<br>ও নিজের স্কোরে সেটা দেখতে পাবে।</p>
+    <h2 id="ratingTitle">Chat ended!</h2>
+    <p>How was their flirting skill? Give them stars —<br>they will see it on their score.</p>
     <div class="stars" id="stars"></div>
-    <button class="start" id="rateNextBtn">নতুন মানুষ খুঁজো 🔥</button>
-    <button class="ghost-btn" id="rateHomeBtn" style="margin-top:10px;width:100%">হোমে ফিরে যাও</button>
+    <button class="start" id="rateNextBtn">Find a new person 🔥</button>
+    <button class="ghost-btn" id="rateHomeBtn" style="margin-top:10px;width:100%">Back to home</button>
   </div>
 </div>
 
@@ -208,11 +201,10 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-const INTERESTS = ['🎵 গান','🎬 সিনেমা','⚽ খেলা','🍔 খাবার','✈️ ঘোরাঘুরি','📚 বই','🎮 গেম','😂 মজা','💼 ক্যারিয়ার','🌙 রাত জাগা'];
+const bn = n => String(n);
 const REACTIONS = ['❤️','😂','🔥','😍','👏'];
 
-let myId = null, es = null, selected = new Set(), inChat = false;
+let myId = null, es = null, inChat = false;
 let meter = 5, typingTimer = null, lastTypingSent = 0, chosenStars = 0;
 
 // local score (only on this phone)
@@ -225,18 +217,6 @@ function renderScore(){
 }
 renderScore();
 
-// interests
-INTERESTS.forEach(name => {
-  const b = document.createElement('button');
-  b.className = 'chip'; b.textContent = name;
-  b.onclick = () => {
-    if (selected.has(name)) selected.delete(name);
-    else if (selected.size < 3) selected.add(name);
-    else return toast('সর্বোচ্চ ৩টা পছন্দ বেছে নেওয়া যাবে');
-    b.classList.toggle('on', selected.has(name));
-  };
-  $('interestChips').appendChild(b);
-});
 REACTIONS.forEach(e => {
   const b = document.createElement('button');
   b.textContent = e;
@@ -250,7 +230,7 @@ for (let i = 1; i <= 5; i++){
     chosenStars = i;
     [...$('stars').children].forEach((s, idx) => s.classList.toggle('on', idx < i));
     post('/api/rate', {stars:i});
-    toast('রেটিং পাঠিয়ে দিয়েছি ⭐');
+    toast('Rating sent ⭐');
   };
   $('stars').appendChild(b);
 }
@@ -273,12 +253,12 @@ async function refreshStats(){
   try {
     const s = await (await fetch('/api/stats')).json();
     $('onlineText').textContent = s.online > 0
-      ? `এখন ${bn(s.online)} জন অনলাইনে আছে`
-      : 'এখন কেউ অনলাইনে নেই — তুমিই প্রথম হও!';
+      ? `${bn(s.online)} people online now`
+      : 'Nobody is online yet — be the first!';
     if (!$('searchScreen').classList.contains('hidden'))
       $('searchText').textContent = s.online <= 1
-        ? 'এখন তুমি একাই অনলাইনে আছো। বন্ধুকে লিংকটা পাঠাও, ও এলেই সাথে সাথে চ্যাট শুরু হবে!'
-        : `${bn(s.online)} জন অনলাইনে আছে, তোমার জন্য একজনকে মিলিয়ে দিচ্ছি…`;
+        ? 'You are the only one online right now. Share the link with a friend and the chat will start as soon as they join!'
+        : `${bn(s.online)} people online — connecting you with someone…`;
   } catch {}
 }
 refreshStats(); setInterval(refreshStats, 5000);
@@ -291,8 +271,8 @@ $('ageCheck').onchange = e => $('startBtn').disabled = !e.target.checked;
 
 $('startBtn').onclick = async () => {
   $('startBtn').disabled = true;
-  const {body} = await post('/api/join', {adult: true, interests: [...selected]});
-  if (!body.id){ toast('কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করো'); $('startBtn').disabled = false; return; }
+  const {body} = await post('/api/join', {adult: true, interests: []});
+  if (!body.id){ toast('Something went wrong, please try again'); $('startBtn').disabled = false; return; }
   myId = body.id;
   connect();
   show('searchScreen'); refreshStats();
@@ -305,10 +285,9 @@ function connect(){
     const d = JSON.parse(e.data);
     inChat = true; meter = 5; updateMeter();
     $('messages').innerHTML = '';
-    addMsg('মিলে গেছে! অচেনা মানুষটা অনলাইনে আছে, কথা শুরু করো 💬', 'sys');
-    if (d.common && d.common.length) addMsg('দুজনেরই পছন্দ: ' + d.common.join('  '), 'sys');
+    addMsg('Connected! Your stranger is online — start talking 💬', 'sys');
     if (d.starter) addMsg(d.starter, 'starter');
-    $('chatSub').textContent = 'অনলাইনে আছে';
+    $('chatSub').textContent = 'Online';
     show('chatScreen');
     $('input').focus();
   });
@@ -328,12 +307,12 @@ function connect(){
   es.addEventListener('partner_left', () => {
     if (!inChat) return;
     inChat = false; score.chats++; saveScore();
-    openRating('ও চ্যাট ছেড়ে গেছে!');
+    openRating('They left the chat!');
   });
   es.addEventListener('rated', e => {
     const stars = JSON.parse(e.data).stars;
     score.stars += stars; score.ratings++; saveScore();
-    toast(`তোমার ফ্লার্টিং স্কিলে ${bn(stars)} স্টার পেয়েছো ⭐`);
+    toast(`You got ${bn(stars)} stars for your flirting skill ⭐`);
   });
   es.addEventListener('stats', refreshStats);
 }
@@ -362,9 +341,9 @@ async function sendMessage(){
   const text = $('input').value.trim();
   if (!text || !inChat) return;
   const {status} = await post('/api/message', {text});
-  if (status === 422){ toast('ফোন নম্বর, লিংক বা সোশ্যাল আইডি দেওয়া যাবে না 🙏'); return; }
-  if (status === 429){ toast('একটু ধীরে লিখো 😅'); return; }
-  if (status !== 200){ toast('মেসেজ যায়নি, আবার চেষ্টা করো'); return; }
+  if (status === 422){ toast('Phone numbers, links and social IDs are not allowed 🙏'); return; }
+  if (status === 429){ toast('Slow down a little 😅'); return; }
+  if (status !== 200){ toast('Message not sent, try again'); return; }
   $('input').value = ''; $('input').style.height = 'auto';
   addMsg(text, 'me'); bumpMeter(2);
 }
@@ -391,13 +370,13 @@ $('nextBtn').onclick = async () => {
   if (!inChat) return;
   inChat = false; score.chats++; saveScore();
   await post('/api/next');
-  openRating('নতুন মানুষ খুঁজছি…');
+  openRating('Finding a new person…');
 };
 $('reportBtn').onclick = async () => {
   if (!inChat) return;
   inChat = false; score.chats++; saveScore();
   await post('/api/report');
-  toast('রিপোর্ট হয়ে গেছে, ওই মানুষ আর আসবে না');
+  toast('Reported — you will not be matched with them again');
   show('searchScreen'); refreshStats();
 };
 $('endBtn').onclick = async () => {
@@ -406,13 +385,13 @@ $('endBtn').onclick = async () => {
   await post('/api/leave');
   if (es) es.close();
   myId = null;
-  openRating('চ্যাট শেষ!');
-  $('rateNextBtn').textContent = 'আবার চ্যাট শুরু করো 🔥';
+  openRating('Chat ended!');
+  $('rateNextBtn').textContent = 'Start chatting again 🔥';
 };
 $('rateNextBtn').onclick = async () => {
   closeRating();
   if (myId){ show('searchScreen'); refreshStats(); }
-  else { show('homeScreen'); $('startBtn').disabled = !$('ageCheck').checked; $('rateNextBtn').textContent = 'নতুন মানুষ খুঁজো 🔥'; }
+  else { show('homeScreen'); $('startBtn').disabled = !$('ageCheck').checked; $('rateNextBtn').textContent = 'Find a new person 🔥'; }
 };
 $('rateHomeBtn').onclick = async () => {
   closeRating();
@@ -430,9 +409,9 @@ $('cancelSearchBtn').onclick = async () => {
   $('startBtn').disabled = !$('ageCheck').checked;
 };
 $('shareBtn').onclick = async () => {
-  const data = {title: 'Show Your Flirting Skill', text: 'অচেনা মানুষের সাথে চ্যাট করে তোমার ফ্লার্টিং স্কিল দেখাও 💘', url: location.href};
+  const data = {title: 'Show Your Flirting Skill', text: 'Chat with a stranger and show your flirting skill 💘', url: location.href};
   if (navigator.share){ try { await navigator.share(data); } catch {} }
-  else { await navigator.clipboard.writeText(location.href); toast('লিংক কপি হয়ে গেছে, বন্ধুকে পাঠাও 📤'); }
+  else { await navigator.clipboard.writeText(location.href); toast('Link copied — send it to a friend 📤'); }
 };
 window.addEventListener('beforeunload', () => {
   if (myId) navigator.sendBeacon('/api/leave', JSON.stringify({id: myId}));

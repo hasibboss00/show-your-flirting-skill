@@ -92,10 +92,10 @@
   .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
   @keyframes blink{50%{opacity:.25;transform:translateY(-3px)}}
   .rate-bar{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);
-    border-radius:14px;padding:7px 13px;margin-bottom:11px;font-size:13.5px}
+    border-radius:12px;padding:3px 11px;margin-bottom:8px;font-size:12.5px}
   .rate-bar .stars{margin:0;gap:2px}
-  .rate-bar .stars button{font-size:25px}
-  .gif-btn{flex:none;height:52px;padding:0 14px;border:1px solid var(--border);border-radius:17px;cursor:pointer;
+  .rate-bar .stars button{font-size:18px;padding:2px 1px}
+  .gif-btn{flex:none;height:44px;padding:0 10px;border:1px solid var(--border);border-radius:17px;cursor:pointer;
     background:var(--card);color:var(--text);font-weight:800;font-size:13px;font-family:inherit}
   .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px;margin-bottom:11px}
   .panel .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
@@ -129,18 +129,18 @@
   .gif-panel .chips button{flex:none;padding:7px 14px;border-radius:999px;border:1px solid var(--border);
     background:rgba(255,255,255,.06);color:var(--text);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
   .gif-panel .chips button.on{background:linear-gradient(135deg,var(--pink),var(--purple));border-color:transparent}
-  .gif-panel .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:300px;overflow-y:auto}
+  .gif-panel .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:240px;overflow-y:auto}
   .gif-panel .grid button{background:rgba(255,255,255,.05);border:0;border-radius:13px;padding:3px;cursor:pointer}
-  .gif-panel .grid img{width:100%;height:92px;object-fit:cover;border-radius:10px;display:block}
+  .gif-panel .grid img{width:100%;height:72px;object-fit:cover;border-radius:10px;display:block}
   .gif-panel .stickers{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding-top:9px}
-  .gif-panel .stickers button{background:rgba(255,255,255,.05);border:0;border-radius:13px;font-size:31px;padding:7px 0;cursor:pointer}
-  .composer{display:flex;gap:13px;align-items:flex-end}
+  .gif-panel .stickers button{background:rgba(255,255,255,.05);border:0;border-radius:11px;font-size:25px;padding:5px 0;cursor:pointer}
+  .composer{display:flex;gap:8px;align-items:flex-end}
   .composer #input{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
-    color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
+    color:var(--text);border-radius:15px;padding:11px 14px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
   .composer #input:focus{border-color:var(--pink)}
   .composer #input{max-height:110px;overflow-y:auto;word-break:break-word;white-space:pre-wrap;outline:none;cursor:text}
   .composer #input:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
-  .send{width:52px;height:52px;flex:none;border:0;border-radius:17px;cursor:pointer;color:#fff;font-size:21px;
+  .send{width:44px;height:44px;flex:none;border:0;border-radius:17px;cursor:pointer;color:#fff;font-size:21px;
     background:linear-gradient(135deg,var(--pink),var(--purple))}
   .chat-actions{display:flex;gap:9px;margin-top:11px}
   .chat-actions button{flex:1;padding:13px;border-radius:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid var(--border)}
@@ -220,7 +220,7 @@
     </div>
     <div class="composer">
       <button class="gif-btn" id="gifBtn">GIF</button>
-      <button class="gif-btn" id="attachBtn" title="Send photo" aria-label="Send photo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L6 23"/></svg></button>
+      <button class="gif-btn" id="attachBtn" title="Send photo" aria-label="Send photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L6 23"/></svg></button>
       <input type="file" id="fileInput" accept="image/gif,image/png,image/jpeg,image/webp" hidden>
       <div id="input" contenteditable="true" role="textbox" aria-label="Message" inputmode="text" enterkeyhint="send" autocapitalize="sentences" data-placeholder="Say something fun…"></div>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>

@@ -240,6 +240,15 @@
   .chat-actions{margin-top:12px}
   .chat-actions button{padding:15px;border-radius:999px;font-size:15.5px}
   #nextBtn{background:linear-gradient(90deg,#f97316,#ec4899 55%,#8b5cf6);box-shadow:0 8px 22px rgba(236,72,153,.28)}
+  .chat-head{padding:8px 12px;margin-bottom:7px;border-radius:16px}
+  .chat-head .avatar{width:38px;height:38px;font-size:19px}
+  .chat-head .who b{font-size:15px}
+  .rate-bar{padding-top:2px;font-size:12px}
+  .rate-bar .stars button{font-size:17px;padding:1px}
+  .chat-actions{margin-top:8px}
+  .chat-actions button{padding:9px;font-size:14px}
+  .composer .gif-btn{transition:width .35s cubic-bezier(.22,1,.36,1),opacity .25s,transform .35s,margin .35s;overflow:hidden}
+  .composer.long-text .gif-btn{width:0;opacity:0;transform:scale(.5);margin-right:-9px;border:0;pointer-events:none}
   @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -298,7 +307,7 @@
   <section id="chatScreen" class="hidden">
     <div class="chat-head">
       <div class="avatar" id="partnerAvatar">🫣</div>
-      <div class="who"><b><span id="partnerName">Mystery Crush 💘</span><span class="level-badge" id="partnerLevel">Beginner</span></b><span class="online-line"><i class="online-dot"></i><span id="chatSub">Online</span></span><div class="rate-bar"><span>Rate skill:</span><div class="stars" id="chatStars"></div></div></div>
+      <div class="who"><b><span id="partnerName">Mystery Crush 💘</span><span class="level-badge" id="partnerLevel">Beginner</span></b><div class="rate-bar"><span>Rate skill:</span><div class="stars" id="chatStars"></div></div></div>
       <button class="icon-btn" id="reportBtn">⚠️ Report</button>
     </div>
     <div id="messages"></div>
@@ -472,7 +481,6 @@ function connect(){
     $('messages').innerHTML = '';
     addMsg('Connected! Say hello 💬', 'sys');
     if (d.starter) addMsg(d.starter, 'starter');
-    $('chatSub').textContent = 'Online';
     if (d.partner){ $('partnerAvatar').textContent = d.partner.avatar || '🫣';
       $('partnerName').textContent = d.partner.name || 'Mystery Crush 💘';
       $('partnerLevel').textContent = d.partner.level || 'Beginner'; }
@@ -747,6 +755,7 @@ async function sendMessage(){
   if (status === 429){ toast('Slow down a little 😅'); return; }
   if (status !== 200){ toast('Message not sent, try again'); return; }
   $('input').innerHTML = '';
+  document.querySelector('.composer').classList.remove('long-text');
   addMsg(text, 'me', mid, replyTo);
   replyTo = null; $('replyBar').classList.add('hidden');
   $('input').focus({preventScroll:true}); // keyboard stays up, like Messenger
@@ -764,6 +773,7 @@ $('input').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
 });
 $('input').addEventListener('input', () => {
+  document.querySelector('.composer').classList.toggle('long-text', $('input').innerText.trim().length > 18);
   const now = Date.now();
   if (now - lastTypingSent > 2000){ lastTypingSent = now; post('/api/typing'); }
 });

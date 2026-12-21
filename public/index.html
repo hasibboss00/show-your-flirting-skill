@@ -119,13 +119,11 @@
   .react-bar.me{align-self:flex-end}
   .react-bar button{background:none;border:0;font-size:26px;cursor:pointer;padding:2px 4px;line-height:1}
   .react-bar button:active{transform:scale(1.35)}
+  .react-bar button.sel{background:rgba(255,77,141,.35);border-radius:999px}
+  .msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .msg.photo{background:transparent;border:0;padding:2px}
   .msg.photo img{width:210px;max-width:64vw;border-radius:16px;display:block}
   .msg{margin-bottom:9px}
-  .msg .react-btn{position:absolute;bottom:-13px;width:27px;height:27px;border-radius:999px;cursor:pointer;
-    background:rgba(35,16,58,.95);border:1px solid var(--border);font-size:14px;line-height:1;padding:0;z-index:2}
-  .msg.me .react-btn{left:-9px}
-  .msg:not(.me) .react-btn{right:-9px}
   .composer{display:flex;gap:13px;align-items:flex-end}
   .composer #input{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
     color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
@@ -361,22 +359,27 @@ function newMid(){ return 'm' + Date.now().toString(36) + Math.random().toString
 function addMsg(text, cls, mid){
   const div = document.createElement('div');
   div.className = 'msg ' + cls; div.textContent = text;
-  if (cls === 'me' || cls === 'them'){ mid = mid || newMid(); div.dataset.mid = mid; div.onclick = () => openReactBar(div); addReactBtn(div); }
+  if (cls === 'me' || cls === 'them'){ mid = mid || newMid(); div.dataset.mid = mid; wireReact(div); }
   $('messages').appendChild(div);
   $('messages').scrollTop = $('messages').scrollHeight;
 }
 const REACT_EMOJIS = ['❤️','😂','😍','😮','😢','👍','🔥'];
-function addReactBtn(div){
-  const b = document.createElement('button');
-  b.className = 'react-btn'; b.textContent = '🙂'; b.title = 'React';
-  b.onclick = ev => { ev.stopPropagation(); openReactBar(div); };
-  div.appendChild(b);
+// Messenger style: long-press a message to react. Nothing shows until you do.
+function wireReact(div){
+  let timer = null;
+  const start = () => { timer = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(15); openReactBar(div); }, 450); };
+  const cancel = () => clearTimeout(timer);
+  div.addEventListener('touchstart', start, {passive:true});
+  div.addEventListener('touchend', cancel);
+  div.addEventListener('touchmove', cancel, {passive:true});
+  div.addEventListener('mousedown', start);
+  div.addEventListener('mouseup', cancel);
+  div.addEventListener('mouseleave', cancel);
+  div.addEventListener('contextmenu', e => { e.preventDefault(); openReactBar(div); });
 }
 function setBadge(div, emoji){
   let badge = div.querySelector('.react-badge');
-  const btn = div.querySelector('.react-btn');
-  if (!emoji){ if (badge) badge.remove(); if (btn) btn.style.display = ''; delete div.dataset.myReact; return; }
-  if (btn) btn.style.display = 'none';
+  if (!emoji){ if (badge) badge.remove(); delete div.dataset.myReact; return; }
   if (!badge){ badge = document.createElement('span'); badge.className = 'react-badge'; div.appendChild(badge); }
   badge.textContent = emoji;
   badge.onclick = ev => { ev.stopPropagation(); openReactBar(div); };
@@ -387,6 +390,7 @@ function openReactBar(div){
   bar.className = 'react-bar' + (div.classList.contains('me') ? ' me' : '');
   REACT_EMOJIS.forEach(e => {
     const b = document.createElement('button'); b.textContent = e;
+    if (div.dataset.myReact === e) b.className = 'sel';
     b.onclick = async ev => {
       ev.stopPropagation(); bar.remove();
       const next = div.dataset.myReact === e ? null : e; // tap same again to remove
@@ -396,7 +400,7 @@ function openReactBar(div){
     };
     bar.appendChild(b);
   });
-  div.after(bar);
+  div.before(bar);
   bar.scrollIntoView({block:'nearest'});
 }
 document.addEventListener('click', e => {
@@ -421,7 +425,7 @@ function addPhoto(dataUrl, mine, mid){
   div.className = 'msg photo' + (mine ? ' me' : '');
   const img = document.createElement('img'); img.alt = 'GIF'; img.src = dataUrl;
   div.appendChild(img);
-  mid = mid || newMid(); div.dataset.mid = mid; div.onclick = () => openReactBar(div); addReactBtn(div);
+  mid = mid || newMid(); div.dataset.mid = mid; wireReact(div);
   $('messages').appendChild(div);
   img.onload = () => $('messages').scrollTop = $('messages').scrollHeight;
   $('messages').scrollTop = $('messages').scrollHeight;

@@ -45,6 +45,11 @@
   .score-row b{font-size:22px;display:block}
   .score-row span{font-size:12px;color:var(--muted)}
   .rules{color:var(--muted);font-size:13.5px;line-height:1.75}
+  .gender{display:flex;gap:10px;margin-top:18px}
+  .gender button{flex:1;padding:16px;border-radius:17px;border:1px solid var(--border);cursor:pointer;
+    background:var(--card);color:var(--text);font-size:17px;font-weight:800;font-family:inherit;transition:.15s}
+  .gender button.on{background:linear-gradient(135deg,var(--pink),var(--purple));border-color:transparent;
+    box-shadow:0 10px 26px rgba(255,77,141,.4)}
   .age{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;line-height:1.5;cursor:pointer}
   .age input{width:20px;height:20px;margin-top:1px;accent-color:var(--pink);flex:none}
   .start{margin-top:18px;width:100%;border:0;cursor:pointer;padding:17px;border-radius:18px;
@@ -149,6 +154,11 @@
     </div>
 <div class="card rules">Be respectful. No phone numbers or links. Chats are not saved.</div>
 
+    <div class="gender">
+      <button id="boyBtn" type="button">👦 Boy</button>
+      <button id="girlBtn" type="button">👧 Girl</button>
+    </div>
+
     <label class="age">
       <input type="checkbox" id="ageCheck">
       <span>I am 18+ and agree to the rules.</span>
@@ -205,7 +215,7 @@
 const $ = id => document.getElementById(id);
 const bn = n => String(n);
 
-let myId = null, es = null, inChat = false;
+let myId = null, es = null, inChat = false, myGender = null;
 let typingTimer = null, lastTypingSent = 0, chosenStars = 0;
 
 // local score (only on this phone)
@@ -262,15 +272,25 @@ function show(screen){
   ['homeScreen','searchScreen','chatScreen'].forEach(s => $(s).classList.toggle('hidden', s !== screen));
 }
 
-$('ageCheck').onchange = e => $('startBtn').disabled = !e.target.checked;
+function updateStart(){ $('startBtn').disabled = !($('ageCheck').checked && myGender); }
+$('ageCheck').onchange = updateStart;
+function pickGender(g){
+  myGender = g;
+  $('boyBtn').classList.toggle('on', g === 'boy');
+  $('girlBtn').classList.toggle('on', g === 'girl');
+  updateStart();
+}
+$('boyBtn').onclick = () => pickGender('boy');
+$('girlBtn').onclick = () => pickGender('girl');
 
 $('startBtn').onclick = async () => {
   $('startBtn').disabled = true;
-  const {body} = await post('/api/join', {adult: true, interests: []});
+  const {body} = await post('/api/join', {adult: true, gender: myGender});
   if (!body.id){ toast('Something went wrong'); $('startBtn').disabled = false; return; }
   myId = body.id;
   connect();
   show('searchScreen'); refreshStats();
+  $('searchText').textContent = myGender === 'boy' ? 'Finding a girl for you…' : 'Finding a boy for you…';
 };
 
 function connect(){
@@ -428,14 +448,14 @@ $('reportBtn').onclick = async () => {
 $('rateNextBtn').onclick = async () => {
   closeRating();
   if (myId){ show('searchScreen'); refreshStats(); }
-  else { show('homeScreen'); $('startBtn').disabled = !$('ageCheck').checked; $('rateNextBtn').textContent = 'Find a new person 🔥'; }
+  else { show('homeScreen'); updateStart(); $('rateNextBtn').textContent = 'Find a new person 🔥'; }
 };
 $('rateHomeBtn').onclick = async () => {
   closeRating();
   if (myId){ await post('/api/leave'); if (es) es.close(); myId = null; }
   inChat = false;
   show('homeScreen');
-  $('startBtn').disabled = !$('ageCheck').checked;
+  updateStart();
   refreshStats();
 };
 $('cancelSearchBtn').onclick = async () => {
@@ -443,7 +463,7 @@ $('cancelSearchBtn').onclick = async () => {
   if (es) es.close();
   myId = null; inChat = false;
   show('homeScreen');
-  $('startBtn').disabled = !$('ageCheck').checked;
+  updateStart();
 };
 $('shareBtn').onclick = async () => {
   const data = {title: 'Show Your Flirting Skill', text: 'Chat with a stranger and show your flirting skill 💘', url: location.href};

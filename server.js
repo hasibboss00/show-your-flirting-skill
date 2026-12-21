@@ -48,6 +48,7 @@ function pairKey(a, b) { return [a, b].sort().join('|'); }
 
 function canPair(a, b) {
   if (a.id === b.id) return false;
+  if (a.gender === b.gender) return false; // boy <-> girl only
   const exp = noRematch.get(pairKey(a.id, b.id));
   if (exp && exp > Date.now()) return false;
   return true;
@@ -71,9 +72,6 @@ function tryMatch() {
         const b = clients.get(queue[j]);
         if (!b || !canPair(a, b)) continue;
         const shared = commonInterests(a, b);
-        const waitedLong = Date.now() - Math.min(a.waitingSince, b.waitingSince) > 8000;
-        if (shared.length === 0 && !waitedLong && queue.length > 2) continue;
-        if (shared.length === 0 && !waitedLong && a.interests.length && b.interests.length) continue;
         // match them
         queue.splice(j, 1); queue.splice(i, 1);
         a.partnerId = b.id; b.partnerId = a.id;
@@ -197,12 +195,13 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/api/join') {
     if (body.adult !== true) return json(res, 400, { error: 'adult_required' });
+    if (body.gender !== 'boy' && body.gender !== 'girl') return json(res, 400, { error: 'gender_required' });
     const interests = Array.isArray(body.interests)
       ? body.interests.filter(i => typeof i === 'string').slice(0, 6).map(i => i.slice(0, 30))
       : [];
     const client = {
       id: id(), res: null, partnerId: null, lastPartnerId: null,
-      interests, waitingSince: Date.now(), lastSeen: Date.now(),
+      interests, gender: body.gender, waitingSince: Date.now(), lastSeen: Date.now(),
       msgTimes: [], reports: 0,
     };
     clients.set(client.id, client);

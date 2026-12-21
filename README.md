@@ -4,7 +4,7 @@ Anonymous 1-to-1 text chat. No signup, no name, no profile, no chat storage —
 chats live in server memory only and disappear when people leave.
 
 ## Features
-- Random matching with a stranger
+- Boy/girl choice on entry; boys match with girls and girls with boys
 - Icebreaker challenge on every match
 - Stickers and GIPHY GIFs in chat
 - Star rating anytime during chat; your score is kept only on your own phone

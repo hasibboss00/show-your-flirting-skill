@@ -124,6 +124,16 @@
   .msg.photo{background:transparent;border:0;padding:2px}
   .msg.photo img{width:210px;max-width:64vw;border-radius:16px;display:block}
   .msg{margin-bottom:9px}
+  .gif-panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:11px;margin-bottom:11px}
+  .gif-panel .chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:9px;scrollbar-width:none}
+  .gif-panel .chips button{flex:none;padding:7px 14px;border-radius:999px;border:1px solid var(--border);
+    background:rgba(255,255,255,.06);color:var(--text);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+  .gif-panel .chips button.on{background:linear-gradient(135deg,var(--pink),var(--purple));border-color:transparent}
+  .gif-panel .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:300px;overflow-y:auto}
+  .gif-panel .grid button{background:rgba(255,255,255,.05);border:0;border-radius:13px;padding:3px;cursor:pointer}
+  .gif-panel .grid img{width:100%;height:92px;object-fit:cover;border-radius:10px;display:block}
+  .gif-panel .stickers{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding-top:9px}
+  .gif-panel .stickers button{background:rgba(255,255,255,.05);border:0;border-radius:13px;font-size:31px;padding:7px 0;cursor:pointer}
   .composer{display:flex;gap:13px;align-items:flex-end}
   .composer #input{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
     color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
@@ -203,8 +213,14 @@
     </div>
     <div id="messages"></div>
     <div class="rate-bar"><span>Rate skill:</span><div class="stars" id="chatStars"></div></div>
+    <div class="gif-panel hidden" id="gifPanel">
+      <div class="chips" id="gifChips"></div>
+      <div class="grid" id="gifGrid"></div>
+      <div class="stickers" id="stickerGrid"></div>
+    </div>
     <div class="composer">
-      <button class="gif-btn" id="attachBtn" title="Send GIF / sticker">🖼️</button>
+      <button class="gif-btn" id="gifBtn">GIF</button>
+      <button class="gif-btn" id="attachBtn" title="Send photo">🖼️</button>
       <input type="file" id="fileInput" accept="image/gif,image/png,image/jpeg,image/webp" hidden>
       <div id="input" contenteditable="true" role="textbox" aria-label="Message" inputmode="text" enterkeyhint="send" autocapitalize="sentences" data-placeholder="Say something fun…"></div>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
@@ -468,6 +484,55 @@ document.addEventListener('drop', e => {
   const file = [...(e.dataTransfer?.files || [])].find(f => f.type.startsWith('image/'));
   if (file) sendImageFile(file);
 });
+
+
+// Messenger-style GIF/sticker panel: works in every browser, no keyboard needed
+const GIF_LIB = [{"cat": "love", "id": "ifB1v1W3Db0GIW7uTA"}, {"cat": "love", "id": "c76IJLufpNwSULPk77"}, {"cat": "love", "id": "HB90p3BoehM3U0Qfja"}, {"cat": "love", "id": "xT9IgBjelmPC2cKFdC"}, {"cat": "love", "id": "jxcwbgEbnWs6EUucnJ"}, {"cat": "love", "id": "thkRZtXlo4l2c0fUdA"}, {"cat": "love", "id": "y3LX1ca0C2btpXnNLs"}, {"cat": "love", "id": "7uLcbmuNQXATByrHzU"}, {"cat": "hug", "id": "Wopg1mZqst26bQYdMK"}, {"cat": "hug", "id": "26FPBolxvdyv9rWCc"}, {"cat": "hug", "id": "y7hFGjpKGo7qe1Tksx"}, {"cat": "hug", "id": "QPofgt3S6EQb2FS9gP"}, {"cat": "hug", "id": "T0U5kLZJXhDpbxDVrE"}, {"cat": "hug", "id": "LYPg9NdaO9ucuQhKoz"}, {"cat": "hug", "id": "fgO9N9kDofGWO9jw5D"}, {"cat": "hug", "id": "vYkKrcH1HGvcAVL9c5"}, {"cat": "laugh", "id": "UgdkOk7lGJNVcrfCgg"}, {"cat": "laugh", "id": "uiJXnCVV0pr720Erul"}, {"cat": "laugh", "id": "LkfG4aqCjm8WC9YjTC"}, {"cat": "laugh", "id": "Hb5u2o7wUv7cpRjvW1"}, {"cat": "laugh", "id": "P1TMigvkfaSpz0ecRf"}, {"cat": "shy", "id": "l6lC0PDdStyC9nkb98"}, {"cat": "shy", "id": "19jcWuNGzaI5W"}, {"cat": "shy", "id": "FTkzHpKVHXQmF4v4dB"}, {"cat": "shy", "id": "YrSIfHEANerp3P78Mt"}, {"cat": "shy", "id": "yJNFlgxPgiGm3E54Tf"}, {"cat": "shy", "id": "WvxbRBqIuXvz21zXHN"}];
+const STICKER_LIB = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎','🥳','😴','🤔','👍','👏','🙈'];
+const GIF_CATS = [['all','All'],['love','❤️ Love'],['hug','🤗 Hug'],['laugh','😂 Laugh'],['shy','🫣 Shy']];
+let gifCat = 'all';
+function renderGifPanel(){
+  $('gifChips').innerHTML = '';
+  GIF_CATS.forEach(([key,label]) => {
+    const b = document.createElement('button'); b.textContent = label;
+    if (key === gifCat) b.className = 'on';
+    b.onclick = () => { gifCat = key; renderGifPanel(); };
+    $('gifChips').appendChild(b);
+  });
+  $('gifGrid').innerHTML = '';
+  GIF_LIB.filter(g => gifCat === 'all' || g.cat === gifCat).forEach(g => {
+    const url = 'https://media.giphy.com/media/' + g.id + '/200w.gif';
+    const b = document.createElement('button');
+    const img = document.createElement('img'); img.loading = 'lazy'; img.src = url; img.alt = 'GIF';
+    b.appendChild(img);
+    b.onclick = () => sendGifUrl(url);
+    $('gifGrid').appendChild(b);
+  });
+  $('stickerGrid').innerHTML = '';
+  STICKER_LIB.forEach(e => {
+    const b = document.createElement('button'); b.textContent = e;
+    b.onclick = async () => {
+      if (!inChat) return;
+      const mid = newMid();
+      const {status} = await post('/api/message', {text: e, mid});
+      if (status === 200){ addMsg(e, 'me', mid); $('gifPanel').classList.add('hidden'); }
+    };
+    $('stickerGrid').appendChild(b);
+  });
+}
+async function sendGifUrl(url){
+  if (!inChat) return;
+  const mid = newMid();
+  const {status} = await post('/api/gif', {url, mid});
+  if (status !== 200){ toast('Not sent, try again'); return; }
+  addPhoto(url, true, mid);
+  $('gifPanel').classList.add('hidden');
+}
+$('gifBtn').onclick = () => {
+  const panel = $('gifPanel');
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) renderGifPanel();
+};
 
 async function sendMessage(){
   const text = $('input').innerText.replace(/\u00a0/g,' ').trim().slice(0,500);

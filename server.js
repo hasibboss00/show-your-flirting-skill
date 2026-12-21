@@ -250,6 +250,16 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
 
+  if (url.pathname === '/api/gif') {
+    if (typeof body.url !== 'string' ||
+        !/^https:\/\/media\.giphy\.com\/media\/[A-Za-z0-9]+\/200w\.gif$/.test(body.url))
+      return json(res, 400, { error: 'bad_gif' });
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    send(partner, 'image', { data: body.url, mid: validMid(body.mid) || 'm' + id().slice(0, 12) });
+    return json(res, 200, { ok: true });
+  }
+
   if (url.pathname === '/api/msgreact') {
     const mid = validMid(body.mid);
     if (!mid) return json(res, 400, { error: 'bad_mid' });

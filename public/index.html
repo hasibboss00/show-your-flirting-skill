@@ -74,10 +74,6 @@
   .chat-head .who span{font-size:12.5px;color:var(--muted)}
   .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;
     padding:9px 12px;font-size:13px;cursor:pointer;font-family:inherit}
-  .meter{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);
-    border-radius:14px;padding:9px 13px;font-size:13px;margin-bottom:12px}
-  .meter .bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
-  .meter .fill{height:100%;width:5%;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--orange));transition:width .5s}
   #messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 12px;min-height:180px}
   .msg{max-width:80%;padding:11px 15px;border-radius:19px;line-height:1.5;font-size:15.5px;word-wrap:break-word;white-space:pre-wrap;animation:pop .18s ease}
   @keyframes pop{from{opacity:0;transform:translateY(6px)}}
@@ -85,17 +81,11 @@
   .msg.them{align-self:flex-start;background:rgba(255,255,255,.11);border:1px solid var(--border);border-bottom-left-radius:6px}
   .msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:13px;text-align:center;max-width:92%}
   .msg.starter{align-self:center;background:rgba(255,154,61,.14);border:1px solid rgba(255,154,61,.4);color:#ffd9ae;font-size:13.5px;text-align:center;max-width:92%}
-  .msg.react{align-self:flex-start;background:transparent;font-size:30px;padding:2px 8px}
-  .msg.react.me{align-self:flex-end}
   .typing{align-self:flex-start;background:rgba(255,255,255,.11);border:1px solid var(--border);
     border-radius:19px;border-bottom-left-radius:6px;padding:13px 16px;display:flex;gap:5px}
   .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
   .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
   @keyframes blink{50%{opacity:.25;transform:translateY(-3px)}}
-  .reactions{display:flex;gap:8px;padding:2px 0 10px}
-  .reactions button{flex:1;background:var(--card);border:1px solid var(--border);border-radius:13px;
-    font-size:20px;padding:8px 0;cursor:pointer;transition:.12s}
-  .reactions button:active{transform:scale(1.18)}
   .composer{display:flex;gap:9px;align-items:flex-end}
   .composer textarea{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
     color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
@@ -139,7 +129,6 @@
       <div class="score-row">
         <div><b id="myChats">0</b><span>Total chats</span></div>
         <div><b id="myAvg">—</b><span>Skill rating</span></div>
-        <div><b id="myHearts">0</b><span>Hearts ❤️</span></div>
       </div>
     </div>
 <div class="card rules">Be respectful. No phone numbers or links. Chats are not saved.</div>
@@ -168,9 +157,7 @@
       <div class="who"><b>Stranger</b><span id="chatSub">Online</span></div>
       <button class="icon-btn" id="reportBtn">⚠️ Report</button>
     </div>
-    <div class="meter"><span>💘 Skill meter</span><div class="bar"><div class="fill" id="meterFill"></div></div><b id="meterPct">5%</b></div>
     <div id="messages"></div>
-    <div class="reactions" id="reactionBar"></div>
     <div class="composer">
       <textarea id="input" rows="1" maxlength="500" placeholder="Say something fun…"></textarea>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
@@ -198,27 +185,19 @@
 <script>
 const $ = id => document.getElementById(id);
 const bn = n => String(n);
-const REACTIONS = ['❤️','😂','🔥','😍','👏'];
 
 let myId = null, es = null, inChat = false;
-let meter = 5, typingTimer = null, lastTypingSent = 0, chosenStars = 0;
+let typingTimer = null, lastTypingSent = 0, chosenStars = 0;
 
 // local score (only on this phone)
-const score = JSON.parse(localStorage.getItem('syfs_score') || '{"chats":0,"stars":0,"ratings":0,"hearts":0}');
+const score = JSON.parse(localStorage.getItem('syfs_score') || '{"chats":0,"stars":0,"ratings":0}');
 function saveScore(){ localStorage.setItem('syfs_score', JSON.stringify(score)); renderScore(); }
 function renderScore(){
   $('myChats').textContent = bn(score.chats);
   $('myAvg').textContent = score.ratings ? bn((score.stars/score.ratings).toFixed(1)) + ' ⭐' : '—';
-  $('myHearts').textContent = bn(score.hearts);
 }
 renderScore();
 
-REACTIONS.forEach(e => {
-  const b = document.createElement('button');
-  b.textContent = e;
-  b.onclick = () => { post('/api/react', {emoji:e}); addMsg(e, 'react me'); bumpMeter(4); };
-  $('reactionBar').appendChild(b);
-});
 for (let i = 1; i <= 5; i++){
   const b = document.createElement('button');
   b.textContent = '⭐';
@@ -279,7 +258,7 @@ function connect(){
   es = new EventSource('/api/events?id=' + myId);
   es.addEventListener('matched', e => {
     const d = JSON.parse(e.data);
-    inChat = true; meter = 5; updateMeter();
+    inChat = true;
     $('messages').innerHTML = '';
     addMsg('Connected! Say hello 💬', 'sys');
     if (d.starter) addMsg(d.starter, 'starter');
@@ -291,15 +270,8 @@ function connect(){
   es.addEventListener('message', e => {
     hideTyping();
     addMsg(JSON.parse(e.data).text, 'them');
-    bumpMeter(3);
   });
   es.addEventListener('typing', () => showTyping());
-  es.addEventListener('reaction', e => {
-    const emoji = JSON.parse(e.data).emoji;
-    addMsg(emoji, 'react');
-    bumpMeter(6);
-    if (emoji === '❤️'){ score.hearts++; saveScore(); }
-  });
   es.addEventListener('partner_left', () => {
     if (!inChat) return;
     inChat = false; score.chats++; saveScore();
@@ -330,8 +302,6 @@ function showTyping(){
 }
 function hideTyping(){ const t = $('typingBubble'); if (t) t.remove(); clearTimeout(typingTimer); }
 
-function bumpMeter(n){ meter = Math.min(100, meter + n); updateMeter(); }
-function updateMeter(){ $('meterFill').style.width = meter + '%'; $('meterPct').textContent = bn(meter) + '%'; }
 
 async function sendMessage(){
   const text = $('input').value.trim();
@@ -341,7 +311,7 @@ async function sendMessage(){
   if (status === 429){ toast('Slow down a little 😅'); return; }
   if (status !== 200){ toast('Message not sent, try again'); return; }
   $('input').value = ''; $('input').style.height = 'auto';
-  addMsg(text, 'me'); bumpMeter(2);
+  addMsg(text, 'me');
 }
 $('sendBtn').onclick = sendMessage;
 $('input').addEventListener('keydown', e => {

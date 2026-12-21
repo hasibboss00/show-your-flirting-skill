@@ -6,7 +6,6 @@ chats live in server memory only and disappear when people leave.
 ## Features
 - Random matching with a stranger
 - Icebreaker challenge on every match
-- Skill meter, quick reactions (❤️ 😂 🔥 😍 👏)
 - Star rating after each chat; your score is kept only on your own phone
 - Next / End / Report anytime; reported people are not matched with you again
 - 18+ confirmation, phone numbers / emails / links / social IDs are blocked

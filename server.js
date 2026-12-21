@@ -217,7 +217,7 @@ const server = http.createServer(async (req, res) => {
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
     if (containsPersonalInfo(text)) return json(res, 422, { error: 'personal_info' });
     client.msgTimes.push(now);
-    send(partner, 'message', { text, mid: validMid(body.mid), at: now });
+    send(partner, 'message', { text, mid: validMid(body.mid) || 'm' + id().slice(0, 12), at: now });
     return json(res, 200, { ok: true });
   }
 
@@ -246,7 +246,7 @@ const server = http.createServer(async (req, res) => {
     client.msgTimes = client.msgTimes.filter(t2 => now - t2 < 10000);
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
     client.msgTimes.push(now);
-    send(partner, 'image', { data: body.data, mid: validMid(body.mid) });
+    send(partner, 'image', { data: body.data, mid: validMid(body.mid) || 'm' + id().slice(0, 12) });
     return json(res, 200, { ok: true });
   }
 

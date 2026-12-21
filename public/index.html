@@ -361,7 +361,7 @@ function newMid(){ return 'm' + Date.now().toString(36) + Math.random().toString
 function addMsg(text, cls, mid){
   const div = document.createElement('div');
   div.className = 'msg ' + cls; div.textContent = text;
-  if (mid){ div.dataset.mid = mid; div.onclick = () => openReactBar(div); addReactBtn(div); }
+  if (cls === 'me' || cls === 'them'){ mid = mid || newMid(); div.dataset.mid = mid; div.onclick = () => openReactBar(div); addReactBtn(div); }
   $('messages').appendChild(div);
   $('messages').scrollTop = $('messages').scrollHeight;
 }
@@ -421,7 +421,7 @@ function addPhoto(dataUrl, mine, mid){
   div.className = 'msg photo' + (mine ? ' me' : '');
   const img = document.createElement('img'); img.alt = 'GIF'; img.src = dataUrl;
   div.appendChild(img);
-  if (mid){ div.dataset.mid = mid; div.onclick = () => openReactBar(div); addReactBtn(div); }
+  mid = mid || newMid(); div.dataset.mid = mid; div.onclick = () => openReactBar(div); addReactBtn(div);
   $('messages').appendChild(div);
   img.onload = () => $('messages').scrollTop = $('messages').scrollHeight;
   $('messages').scrollTop = $('messages').scrollHeight;

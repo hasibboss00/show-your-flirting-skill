@@ -24,7 +24,7 @@ const STARTERS = [
 
 const ALLOWED_REACTIONS = ['❤️', '😂', '🔥', '😍', '👏'];
 const ALLOWED_STICKERS = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎'];
-const ALLOWED_GIFS = ['hearts','beat','fire','kiss','laugh','wink','star'];
+const ALLOWED_GIFS = ['love', 'bear', 'penguin', 'hug', 'kiss', 'cuddle', 'shiny', 'laughcat', 'pinkcat', 'mochi', 'blush', 'shy'];
 
 function id() { return crypto.randomBytes(12).toString('hex'); }
 

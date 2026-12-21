@@ -98,10 +98,10 @@
   .panel .grid button:active{transform:scale(1.15)}
   .panel .gifs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
   .panel .gifs button{background:rgba(255,255,255,.05);border:0;border-radius:13px;padding:4px;cursor:pointer}
-  .panel .gifs img{width:100%;display:block}
+  .panel .gifs img{width:100%;height:76px;object-fit:cover;border-radius:10px;display:block}
   .msg.sticker{background:transparent;border:0;font-size:66px;padding:2px 6px;line-height:1.15;animation:bounce .55s ease}
   .msg.gif{background:transparent;border:0;padding:2px}
-  .msg.gif img{width:150px;display:block}
+  .msg.gif img{width:190px;max-width:62vw;border-radius:14px;display:block}
   @keyframes bounce{0%{transform:scale(.4)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
   .composer{display:flex;gap:9px;align-items:flex-end}
   .composer textarea{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
@@ -333,7 +333,7 @@ function hideTyping(){ const t = $('typingBubble'); if (t) t.remove(); clearTime
 
 
 const STICKERS = ['😍','🥰','😘','😂','🤣','🔥','❤️','💘','😉','🫣','🥺','😎'];
-const GIF_IDS = ['hearts','beat','fire','kiss','laugh','wink','star'];
+const GIF_IDS = ['love', 'bear', 'penguin', 'hug', 'kiss', 'cuddle', 'shiny', 'laughcat', 'pinkcat', 'mochi', 'blush', 'shy'];
 let gifsLoaded = false;
 function loadGifs(cb){
   if (window.GIFS){ gifsLoaded = true; cb && cb(); return; }

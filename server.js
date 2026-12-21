@@ -45,6 +45,9 @@ function broadcastStats() {
 }
 
 function pairKey(a, b) { return [a, b].sort().join('|'); }
+const AVATARS = ['🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🤖','🫣','🥰'];
+const LEVELS = ['Beginner','Rising','Pro','Expert','Legend'];
+function pub(c){ return { name: c.name || 'Mystery Crush', avatar: c.avatar || '🫣', level: c.level || 'Beginner' }; }
 
 function canPair(a, b) {
   if (a.id === b.id) return false;
@@ -78,8 +81,8 @@ function tryMatch() {
         a.lastPartnerId = b.id; b.lastPartnerId = a.id;
         a.chatStartedAt = b.chatStartedAt = Date.now();
         const starter = STARTERS[Math.floor(Math.random() * STARTERS.length)];
-        send(a, 'matched', { common: shared, starter });
-        send(b, 'matched', { common: shared, starter });
+        send(a, 'matched', { common: shared, starter, partner: pub(b) });
+        send(b, 'matched', { common: shared, starter, partner: pub(a) });
         changed = true;
         break outer;
       }
@@ -190,10 +193,14 @@ const server = http.createServer(async (req, res) => {
     const interests = Array.isArray(body.interests)
       ? body.interests.filter(i => typeof i === 'string').slice(0, 6).map(i => i.slice(0, 30))
       : [];
+    const name = String(body.name || '').replace(/[<>&"']/g, '').trim().slice(0, 16);
     const client = {
       id: id(), res: null, partnerId: null, lastPartnerId: null,
       interests, gender: body.gender, waitingSince: Date.now(), lastSeen: Date.now(),
       msgTimes: [], reports: 0,
+      name: containsPersonalInfo(name) ? '' : name,
+      avatar: AVATARS.includes(body.avatar) ? body.avatar : '🫣',
+      level: LEVELS.includes(body.level) ? body.level : 'Beginner',
     };
     clients.set(client.id, client);
     // Client connects to /api/events next; queue after a tick so the
@@ -217,7 +224,15 @@ const server = http.createServer(async (req, res) => {
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
     if (containsPersonalInfo(text)) return json(res, 422, { error: 'personal_info' });
     client.msgTimes.push(now);
-    send(partner, 'message', { text, mid: validMid(body.mid) || 'm' + id().slice(0, 12), at: now });
+    const reply = typeof body.reply === 'string' ? body.reply.trim().slice(0, 90) : '';
+    send(partner, 'message', { text, mid: validMid(body.mid) || 'm' + id().slice(0, 12), at: now,
+      reply: reply && !containsPersonalInfo(reply) ? reply : '' });
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/seen') {
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (partner && validMid(body.mid)) send(partner, 'seen', { mid: body.mid });
     return json(res, 200, { ok: true });
   }
 

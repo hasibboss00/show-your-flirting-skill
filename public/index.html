@@ -160,6 +160,42 @@
     background:#2c1547;border:1px solid var(--border);color:var(--text);padding:13px 20px;border-radius:15px;
     font-size:14.5px;transition:.3s;max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
   .toast.show{transform:translateX(-50%) translateY(0)}
+  /* pro polish */
+  section{animation:screenIn .38s cubic-bezier(.22,1,.36,1)}
+  @keyframes screenIn{from{opacity:0;transform:translateY(14px) scale(.995)}}
+  button{transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background .2s,opacity .2s}
+  button:active{transform:scale(.94)}
+  .msg{animation:msgIn .3s cubic-bezier(.22,1.4,.36,1)}
+  @keyframes msgIn{from{opacity:0;transform:translateY(10px) scale(.96)}}
+  .msg.me{transform-origin:bottom right}.msg.them{transform-origin:bottom left}
+  #messages{scroll-behavior:smooth}
+  .gif-panel{animation:panelUp .32s cubic-bezier(.22,1,.36,1);transform-origin:bottom}
+  @keyframes panelUp{from{opacity:0;transform:translateY(18px)}}
+  .react-bar{animation:barPop .28s cubic-bezier(.34,1.8,.64,1)}
+  @keyframes barPop{from{opacity:0;transform:scale(.6) translateY(8px)}}
+  .avatar{animation:avatarFloat 3s ease-in-out infinite}
+  @keyframes avatarFloat{50%{transform:translateY(-2px)}}
+  .level-badge{display:inline-block;background:linear-gradient(135deg,var(--orange),var(--pink));
+    color:#fff;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+  .tick{display:block;text-align:right;font-size:11px;opacity:.75;margin-top:2px;letter-spacing:-2px}
+  .tick.seen{opacity:1;color:#7dd3fc}
+  .quote{display:block;background:rgba(0,0,0,.22);border-left:3px solid var(--orange);
+    border-radius:8px;padding:5px 9px;margin-bottom:6px;font-size:13px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reply-bar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);
+    border-radius:12px;padding:7px 11px;margin-bottom:8px;font-size:13px;animation:panelUp .25s ease}
+  .reply-bar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  .reply-bar button{background:none;border:0;color:var(--text);font-size:16px;cursor:pointer}
+  .identity{display:flex;gap:9px;margin-top:14px}
+  .identity input{flex:1;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:15px;
+    padding:13px 15px;color:var(--text);font-size:16px;font-family:inherit;outline:none}
+  .identity input:focus{border-color:var(--pink)}
+  .avatars{display:flex;gap:7px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+  .avatars button{flex:none;width:44px;height:44px;border-radius:14px;border:1px solid var(--border);
+    background:var(--card);font-size:23px;cursor:pointer}
+  .avatars button.on{background:linear-gradient(135deg,var(--pink),var(--purple));border-color:transparent;transform:scale(1.08)}
+  .wait-tip{color:#ffd9ae;font-size:14px;min-height:22px;transition:opacity .4s}
+  .heart-tap{font-size:44px;background:none;border:0;cursor:pointer;animation:beat 1.2s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -182,6 +218,11 @@
     </div>
 <div class="card rules">Be respectful. No phone numbers or links. Chats are not saved.</div>
 
+    <div class="identity">
+      <input id="nickInput" maxlength="16" placeholder="Nickname (optional)" autocomplete="off">
+    </div>
+    <div class="avatars" id="avatarRow"></div>
+
     <div class="gender">
       <button id="boyBtn" type="button">👦 Boy</button>
       <button id="girlBtn" type="button">👧 Girl</button>
@@ -200,6 +241,9 @@
     <div class="radar">💘</div>
     <h2>Finding someone…</h2>
     <p id="searchText">Please wait…</p>
+    <div class="wait-tip" id="waitTip"></div>
+    <button class="heart-tap" id="heartTap" aria-label="Tap the heart">💘</button>
+    <div id="heartCount" style="color:var(--muted);font-size:13px"></div>
     <button class="ghost-btn" id="shareBtn">Share the link 📤</button>
     <button class="ghost-btn" id="cancelSearchBtn">Cancel</button>
   </section>
@@ -207,8 +251,8 @@
   <!-- CHAT -->
   <section id="chatScreen" class="hidden">
     <div class="chat-head">
-      <div class="avatar">🫣</div>
-      <div class="who"><b>Mystery Crush 💘</b><span id="chatSub">Online</span></div>
+      <div class="avatar" id="partnerAvatar">🫣</div>
+      <div class="who"><b><span id="partnerName">Mystery Crush 💘</span><span class="level-badge" id="partnerLevel">Beginner</span></b><span id="chatSub">Online</span></div>
       <button class="icon-btn" id="reportBtn">⚠️ Report</button>
     </div>
     <div id="messages"></div>
@@ -217,11 +261,12 @@
       <div class="chips" id="gifChips"></div>
       <div class="grid" id="gifGrid"></div>
     </div>
+    <div class="reply-bar hidden" id="replyBar"><span id="replyText"></span><button id="replyCancel" aria-label="Cancel reply">✕</button></div>
     <div class="composer">
       <button class="gif-btn" id="gifBtn">GIF</button>
       <button class="gif-btn" id="attachBtn" title="Send photo" aria-label="Send photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L6 23"/></svg></button>
       <input type="file" id="fileInput" accept="image/gif,image/png,image/jpeg,image/webp" hidden>
-      <div id="input" contenteditable="true" role="textbox" aria-label="Message" inputmode="text" enterkeyhint="send" autocapitalize="sentences" data-placeholder="Say something fun…"></div>
+      <div id="input" contenteditable="true" role="textbox" aria-label="Message" inputmode="text" enterkeyhint="send" autocapitalize="sentences" data-placeholder="Message…"></div>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
     </div>
     <div class="chat-actions">
@@ -302,6 +347,32 @@ function show(screen){
   ['homeScreen','searchScreen','chatScreen'].forEach(s => $(s).classList.toggle('hidden', s !== screen));
 }
 
+const AVATAR_LIST = ['🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🤖','🫣','🥰'];
+let myAvatar = localStorage.getItem('syfs_avatar') || '🫣';
+$('nickInput').value = localStorage.getItem('syfs_nick') || '';
+AVATAR_LIST.forEach(a => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = a;
+  if (a === myAvatar) b.className = 'on';
+  b.onclick = () => { myAvatar = a; localStorage.setItem('syfs_avatar', a);
+    [...$('avatarRow').children].forEach(x => x.classList.toggle('on', x.textContent === a)); };
+  $('avatarRow').appendChild(b);
+});
+function myLevel(){
+  const avg = score.ratings ? score.stars / score.ratings : 0;
+  if (score.ratings >= 20 && avg >= 4.5) return 'Legend';
+  if (score.ratings >= 10 && avg >= 4) return 'Expert';
+  if (score.ratings >= 5 && avg >= 3.5) return 'Pro';
+  if (score.ratings >= 1) return 'Rising';
+  return 'Beginner';
+}
+// waiting fun: rotating tips + heart taps
+const WAIT_TIPS = ['Tip: start with a fun question 😏','Tip: a good compliment wins hearts 💘',
+  'Tip: ask about their favourite song 🎵','Tip: be funny, not boring 😂','Tip: rate their skill with stars ⭐'];
+let tipIdx = 0, heartTaps = 0;
+setInterval(() => { const el = $('waitTip'); if (el && !$('searchScreen').classList.contains('hidden')){
+  el.style.opacity = 0; setTimeout(() => { el.textContent = WAIT_TIPS[tipIdx++ % WAIT_TIPS.length]; el.style.opacity = 1; }, 350); } }, 3200);
+$('heartTap').onclick = () => { heartTaps++; $('heartCount').textContent = heartTaps + ' heart taps while waiting 💓';
+  if (navigator.vibrate) navigator.vibrate(10); };
 function updateStart(){ $('startBtn').disabled = !($('ageCheck').checked && myGender); }
 $('ageCheck').onchange = updateStart;
 function pickGender(g){
@@ -315,7 +386,9 @@ $('girlBtn').onclick = () => pickGender('girl');
 
 $('startBtn').onclick = async () => {
   $('startBtn').disabled = true;
-  const {body} = await post('/api/join', {adult: true, gender: myGender});
+  localStorage.setItem('syfs_nick', $('nickInput').value.trim());
+  const {body} = await post('/api/join', {adult: true, gender: myGender,
+    name: $('nickInput').value.trim(), avatar: myAvatar, level: myLevel()});
   if (!body.id){ toast('Something went wrong'); $('startBtn').disabled = false; return; }
   myId = body.id;
   connect();
@@ -334,6 +407,9 @@ function connect(){
     addMsg('Connected! Say hello 💬', 'sys');
     if (d.starter) addMsg(d.starter, 'starter');
     $('chatSub').textContent = 'Online';
+    if (d.partner){ $('partnerAvatar').textContent = d.partner.avatar || '🫣';
+      $('partnerName').textContent = d.partner.name || 'Mystery Crush 💘';
+      $('partnerLevel').textContent = d.partner.level || 'Beginner'; }
     show('chatScreen');
     $('input').focus();
   });
@@ -341,7 +417,12 @@ function connect(){
   es.addEventListener('message', e => {
     hideTyping();
     const d = JSON.parse(e.data);
-    addMsg(d.text, 'them', d.mid);
+    addMsg(d.text, 'them', d.mid, d.reply);
+    post('/api/seen', {mid: d.mid});
+  });
+  es.addEventListener('seen', e => {
+    const d = JSON.parse(e.data);
+    document.querySelectorAll('.msg.me .tick').forEach(tk => { tk.textContent = '✓✓'; tk.classList.add('seen'); });
   });
   es.addEventListener('msgreact', e => {
     const d = JSON.parse(e.data);
@@ -353,6 +434,7 @@ function connect(){
     const d = JSON.parse(e.data);
     hideTyping();
     addPhoto(d.data, false, d.mid);
+    post('/api/seen', {mid: d.mid});
   });
   es.addEventListener('partner_left', () => {
     if (!inChat) return;
@@ -377,9 +459,12 @@ function scrollBottom(){
   setTimeout(() => { m.scrollTop = m.scrollHeight; }, 320);
 }
 function newMid(){ return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-function addMsg(text, cls, mid){
+function addMsg(text, cls, mid, reply){
   const div = document.createElement('div');
-  div.className = 'msg ' + cls; div.textContent = text;
+  div.className = 'msg ' + cls;
+  if (reply){ const q = document.createElement('span'); q.className = 'quote'; q.textContent = '↩ ' + reply; div.appendChild(q); }
+  div.appendChild(document.createTextNode(text));
+  if (cls === 'me'){ const tk = document.createElement('span'); tk.className = 'tick'; tk.textContent = '✓'; div.appendChild(tk); }
   if (cls === 'me' || cls === 'them'){ mid = mid || newMid(); div.dataset.mid = mid; wireReact(div); }
   $('messages').appendChild(div);
   scrollBottom();
@@ -421,9 +506,22 @@ function openReactBar(div){
     };
     bar.appendChild(b);
   });
+  const rb = document.createElement('button'); rb.textContent = '↩'; rb.title = 'Reply';
+  rb.onclick = ev => { ev.stopPropagation(); bar.remove(); startReply(div); };
+  bar.appendChild(rb);
   div.before(bar);
   bar.scrollIntoView({block:'nearest'});
 }
+let replyTo = null;
+function startReply(div){
+  const clone = div.cloneNode(true);
+  clone.querySelectorAll('.react-badge,.tick,.quote').forEach(x => x.remove());
+  replyTo = clone.textContent.trim().slice(0, 90) || 'GIF';
+  $('replyText').textContent = '↩ ' + replyTo;
+  $('replyBar').classList.remove('hidden');
+  $('input').focus({preventScroll:true});
+}
+$('replyCancel').onclick = () => { replyTo = null; $('replyBar').classList.add('hidden'); };
 document.addEventListener('click', e => {
   if (!e.target.closest('.msg') && !e.target.closest('.react-bar'))
     document.querySelectorAll('.react-bar').forEach(b => b.remove());
@@ -536,12 +634,13 @@ async function sendMessage(){
   const text = $('input').innerText.replace(/\u00a0/g,' ').trim().slice(0,500);
   if (!text || !inChat) return;
   const mid = newMid();
-  const {status} = await post('/api/message', {text, mid});
+  const {status} = await post('/api/message', {text, mid, reply: replyTo || ''});
   if (status === 422){ toast('No phone numbers or links 🙏'); return; }
   if (status === 429){ toast('Slow down a little 😅'); return; }
   if (status !== 200){ toast('Message not sent, try again'); return; }
   $('input').innerHTML = '';
-  addMsg(text, 'me', mid);
+  addMsg(text, 'me', mid, replyTo);
+  replyTo = null; $('replyBar').classList.add('hidden');
   $('input').focus({preventScroll:true}); // keyboard stays up, like Messenger
 }
 $('sendBtn').addEventListener('pointerdown', e => e.preventDefault()); // keep keyboard open

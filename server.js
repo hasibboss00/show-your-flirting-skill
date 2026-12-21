@@ -250,7 +250,11 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/rate') {
     const stars = Math.max(1, Math.min(5, parseInt(body.stars, 10) || 0));
     const target = client.lastPartnerId ? clients.get(client.lastPartnerId) : null;
-    if (target && stars) send(target, 'rated', { stars });
+    if (target && stars) {
+      const prev = (client.lastRating && client.lastRating.partnerId === target.id) ? client.lastRating.stars : 0;
+      client.lastRating = { partnerId: target.id, stars };
+      if (stars !== prev) send(target, 'rated', { stars, prev });
+    }
     return json(res, 200, { ok: true, delivered: !!target });
   }
 

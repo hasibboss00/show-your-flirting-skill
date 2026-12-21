@@ -86,6 +86,10 @@
   .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
   .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
   @keyframes blink{50%{opacity:.25;transform:translateY(-3px)}}
+  .rate-bar{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);
+    border-radius:14px;padding:7px 13px;margin-bottom:11px;font-size:13.5px}
+  .rate-bar .stars{margin:0;gap:2px}
+  .rate-bar .stars button{font-size:25px}
   .composer{display:flex;gap:9px;align-items:flex-end}
   .composer textarea{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
     color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
@@ -158,6 +162,7 @@
       <button class="icon-btn" id="reportBtn">⚠️ Report</button>
     </div>
     <div id="messages"></div>
+    <div class="rate-bar"><span>Rate skill:</span><div class="stars" id="chatStars"></div></div>
     <div class="composer">
       <textarea id="input" rows="1" maxlength="500" placeholder="Say something fun…"></textarea>
       <button class="send" id="sendBtn" aria-label="Send">➤</button>
@@ -173,8 +178,6 @@
 <div class="overlay hidden" id="ratingOverlay">
   <div class="sheet">
     <h2 id="ratingTitle">Chat ended!</h2>
-    <p>Rate their flirting skill:</p>
-    <div class="stars" id="stars"></div>
     <button class="start" id="rateNextBtn">Find a new person 🔥</button>
     <button class="ghost-btn" id="rateHomeBtn" style="margin-top:10px;width:100%">Back to home</button>
   </div>
@@ -201,13 +204,14 @@ renderScore();
 for (let i = 1; i <= 5; i++){
   const b = document.createElement('button');
   b.textContent = '⭐';
+  b.setAttribute('aria-label', i + ' stars');
   b.onclick = () => {
     chosenStars = i;
-    [...$('stars').children].forEach((s, idx) => s.classList.toggle('on', idx < i));
+    [...$('chatStars').children].forEach((st, idx) => st.classList.toggle('on', idx < i));
     post('/api/rate', {stars:i});
     toast('Rating sent ⭐');
   };
-  $('stars').appendChild(b);
+  $('chatStars').appendChild(b);
 }
 
 let toastTimer;
@@ -258,7 +262,8 @@ function connect(){
   es = new EventSource('/api/events?id=' + myId);
   es.addEventListener('matched', e => {
     const d = JSON.parse(e.data);
-    inChat = true;
+    inChat = true; chosenStars = 0;
+    [...$('chatStars').children].forEach(st => st.classList.remove('on'));
     $('messages').innerHTML = '';
     addMsg('Connected! Say hello 💬', 'sys');
     if (d.starter) addMsg(d.starter, 'starter');
@@ -278,8 +283,11 @@ function connect(){
     openRating('They left the chat!');
   });
   es.addEventListener('rated', e => {
-    const stars = JSON.parse(e.data).stars;
-    score.stars += stars; score.ratings++; saveScore();
+    const d = JSON.parse(e.data);
+    score.stars += d.stars - (d.prev || 0);
+    if (!d.prev) score.ratings++;
+    saveScore();
+    const stars = d.stars;
     toast(`You got ${bn(stars)} stars ⭐`);
   });
   es.addEventListener('stats', refreshStats);
@@ -325,8 +333,6 @@ $('input').addEventListener('input', e => {
 });
 
 function openRating(title){
-  chosenStars = 0;
-  [...$('stars').children].forEach(s => s.classList.remove('on'));
   $('ratingTitle').textContent = title;
   $('ratingOverlay').classList.remove('hidden');
 }

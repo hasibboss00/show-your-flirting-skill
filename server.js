@@ -77,7 +77,7 @@ function tryMatch() {
         const shared = commonInterests(a, b);
         // match them
         queue.splice(j, 1); queue.splice(i, 1);
-        a.partnerId = b.id; b.partnerId = a.id;
+        a.partnerId = b.id; b.partnerId = a.id; a.strikes = 0; b.strikes = 0;
         a.lastPartnerId = b.id; b.lastPartnerId = a.id;
         a.chatStartedAt = b.chatStartedAt = Date.now();
         const starter = STARTERS[Math.floor(Math.random() * STARTERS.length)];
@@ -122,13 +122,14 @@ function removeClient(client) {
 // Safety: block personal contact info from being exchanged.
 // Contact-sharing + harassment/sexual words, incl. short forms (fb, wp, num)
 // and spaced/dotted evasions (f b, f.b, whats app).
-const BLOCKED_WORDS = [
+const CONTACT_WORDS = [
   // contact / social, full + short forms
   'facebook','fb','instagram','insta','ig','whatsapp','wp','messenger','telegram','tg',
   'imo','snapchat','snap','tiktok','discord','viber','skype','signal','wechat','lineid',
   'number','num','nmbr','phone','phn','mobile','mob','contact','callme','inboxme','dmme',
   'gmail','yahoo','hotmail','outlook','email','mailid','address','location','basakoi','thako',
-  // sexual / harassment, English
+];
+const SEXUAL_WORDS = [
   'sex','porn','nude','nudes','naked','horny','fuck','fucking','dick','pussy','boobs','tits',
   'blowjob','handjob','masturbate','rape','bitch','slut','whore','hooker','prostitute',
   'sendpic','sendphoto','videocall','voicecall','meetme','hotel','roomnumber',
@@ -136,21 +137,27 @@ const BLOCKED_WORDS = [
   'choda','chudi','chod','magi','khanki','randi','beshya','baler','kuttar','harami',
   'নগ্ন','যৌন','ধর্ষণ','মাগি','খানকি','বেশ্যা','রেন্ডি',
 ];
-function containsPersonalInfo(text) {
-  const t = text.replace(/[\s\-()]/g, '');
-  if (/(?:\+?880|0)1[3-9]\d{8}/.test(t)) return true; // BD mobile
-  if (/\b\d{7,}\b/.test(t)) return true; // long number runs
-  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) return true; // email
-  if (/(https?:\/\/|www\.|\.(com|bd|net|org|xyz|online|io|me)\b)/i.test(text)) return true; // links
-  // normalize: lowercase, strip separators so f.b / f b / whats-app collapse
+function wordHit(text, list) {
   const flat = text.toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]/g, '');
   const words = text.toLowerCase().split(/[^a-z0-9\u0980-\u09FF]+/).filter(Boolean);
-  for (const w of BLOCKED_WORDS) {
+  for (const w of list) {
     if (w.length <= 3) { if (words.includes(w)) return true; if (['fb','wp','tg'].includes(w) && flat.includes(w)) return true; }
     else if (flat.includes(w)) return true;
   }
   return false;
 }
+// returns 'sexual', 'contact', or null
+function checkMessage(text) {
+  if (wordHit(text, SEXUAL_WORDS)) return 'sexual';
+  const t = text.replace(/[\s\-()]/g, '');
+  if (/(?:\+?880|0)1[3-9]\d{8}/.test(t)) return 'contact';
+  if (/\b\d{7,}\b/.test(t)) return 'contact';
+  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) return 'contact';
+  if (/(https?:\/\/|www\.|\.(com|bd|net|org|xyz|online|io|me)\b)/i.test(text)) return 'contact';
+  if (wordHit(text, CONTACT_WORDS)) return 'contact';
+  return null;
+}
+function containsPersonalInfo(text) { return !!checkMessage(text); }
 
 function readBody(req, limit = 10000) {
   return new Promise(resolve => {
@@ -245,7 +252,19 @@ const server = http.createServer(async (req, res) => {
     const now = Date.now();
     client.msgTimes = client.msgTimes.filter(t => now - t < 10000);
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
-    if (containsPersonalInfo(text)) return json(res, 422, { error: 'personal_info' });
+    const blocked = checkMessage(text);
+    if (blocked === 'sexual') {
+      client.strikes = (client.strikes || 0) + 1;
+      if (client.strikes >= 2) {
+        send(client, 'kicked', {});
+        leaveChat(client, 'removed');
+        const qi = queue.indexOf(client.id); if (qi >= 0) queue.splice(qi, 1);
+        clients.delete(client.id); broadcastStats();
+        return json(res, 403, { error: 'kicked' });
+      }
+      return json(res, 422, { error: 'sexual_warning' });
+    }
+    if (blocked) return json(res, 422, { error: 'personal_info' });
     client.msgTimes.push(now);
     const reply = typeof body.reply === 'string' ? body.reply.trim().slice(0, 90) : '';
     send(partner, 'message', { text, mid: validMid(body.mid) || 'm' + id().slice(0, 12), at: now,

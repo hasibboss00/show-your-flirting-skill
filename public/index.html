@@ -160,6 +160,21 @@
     background:#2c1547;border:1px solid var(--border);color:var(--text);padding:13px 20px;border-radius:15px;
     font-size:14.5px;transition:.3s;max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
   .toast.show{transform:translateX(-50%) translateY(0)}
+  .modal{position:fixed;inset:0;background:rgba(5,2,12,.72);backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center;z-index:60;padding:22px;animation:screenIn .25s ease}
+  .modal-card{background:var(--card);border:1px solid var(--border);border-radius:22px;
+    padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.55);
+    animation:barPop .32s cubic-bezier(.34,1.6,.64,1)}
+  .modal-card h3{margin:0 0 8px;font-size:21px}
+  .modal-card p{color:var(--muted);margin:0 0 20px;font-size:14.5px;line-height:1.5}
+  .modal-btns{display:flex;gap:10px}
+  .modal-btns button{flex:1;padding:14px;border-radius:15px;border:1px solid var(--border);
+    background:transparent;color:var(--text);font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+  .modal-btns .sure{background:linear-gradient(135deg,var(--orange),var(--pink));border:0;color:#fff}
+  .warn-icon{font-size:52px;margin-bottom:6px;animation:beat 1s ease-in-out infinite}
+  #reconnectBar{position:fixed;top:0;left:0;right:0;z-index:70;text-align:center;
+    background:linear-gradient(90deg,var(--orange),var(--pink));color:#fff;font-weight:700;
+    font-size:14px;padding:10px;animation:panelUp .3s ease}
   /* pro polish */
   section{animation:screenIn .38s cubic-bezier(.22,1,.36,1)}
   @keyframes screenIn{from{opacity:0;transform:translateY(14px) scale(.995)}}
@@ -199,6 +214,7 @@
 </style>
 </head>
 <body>
+<div id="reconnectBar" class="hidden">Reconnecting… 📡</div>
 <div class="wrap">
 
   <!-- HOME -->
@@ -273,6 +289,25 @@
       <button id="nextBtn">Next person →</button>
     </div>
   </section>
+</div>
+
+<div class="modal hidden" id="nextModal">
+  <div class="modal-card">
+    <h3>Next person?</h3>
+    <p>This chat will end and you will find someone new.</p>
+    <div class="modal-btns">
+      <button id="nextNo">No thanks</button>
+      <button id="nextSure" class="sure">Sure</button>
+    </div>
+  </div>
+</div>
+<div class="modal hidden" id="warnModal">
+  <div class="modal-card">
+    <div class="warn-icon">⚠️</div>
+    <h3>Warning!</h3>
+    <p>Sexual or harassing words are not allowed here. If you do it again in this chat, you will be removed automatically.</p>
+    <div class="modal-btns"><button id="warnOk" class="sure">I understand</button></div>
+  </div>
 </div>
 
 <!-- RATING -->
@@ -396,6 +431,8 @@ $('startBtn').onclick = async () => {
   $('searchText').textContent = myGender === 'boy' ? 'Finding a girl for you…' : 'Finding a boy for you…';
 };
 
+window.addEventListener('offline', () => $('reconnectBar').classList.remove('hidden'));
+window.addEventListener('online', () => { $('reconnectBar').classList.add('hidden'); refreshStats(); });
 function connect(){
   if (es) es.close();
   es = new EventSource('/api/events?id=' + myId);
@@ -449,6 +486,13 @@ function connect(){
     const stars = d.stars;
     toast(`You got ${bn(stars)} stars ⭐`);
   });
+  es.addEventListener('kicked', () => {
+    inChat = false; if (es) es.close(); myId = null;
+    show('homeScreen'); updateStart(); refreshStats();
+    toast('You were removed for breaking the rules 🚫');
+  });
+  es.onopen = () => $('reconnectBar').classList.add('hidden');
+  es.onerror = () => { if (myId) $('reconnectBar').classList.remove('hidden'); };
   es.addEventListener('stats', refreshStats);
 }
 
@@ -661,7 +705,9 @@ async function sendMessage(){
   const text = $('input').innerText.replace(/\u00a0/g,' ').trim().slice(0,500);
   if (!text || !inChat) return;
   const mid = newMid();
-  const {status} = await post('/api/message', {text, mid, reply: replyTo || ''});
+  const {status, body: sendBody} = await post('/api/message', {text, mid, reply: replyTo || ''});
+  if (status === 422 && sendBody && sendBody.error === 'sexual_warning'){ $('warnModal').classList.remove('hidden'); if (navigator.vibrate) navigator.vibrate([60,40,60]); return; }
+  if (status === 403){ return; } // kicked event handles UI
   if (status === 422){ toast('Not allowed here 🙏 Keep it clean & anonymous'); return; }
   if (status === 429){ toast('Slow down a little 😅'); return; }
   if (status !== 200){ toast('Message not sent, try again'); return; }
@@ -698,12 +744,16 @@ function openRating(title){
 }
 function closeRating(){ $('ratingOverlay').classList.add('hidden'); }
 
-$('nextBtn').onclick = async () => {
+$('nextBtn').onclick = () => { if (inChat) $('nextModal').classList.remove('hidden'); };
+$('nextNo').onclick = () => $('nextModal').classList.add('hidden');
+$('nextSure').onclick = async () => {
+  $('nextModal').classList.add('hidden');
   if (!inChat) return;
   inChat = false; score.chats++; saveScore();
   await post('/api/next');
   openRating('Finding a new person…');
 };
+$('warnOk').onclick = () => { $('warnModal').classList.add('hidden'); $('input').focus({preventScroll:true}); };
 $('reportBtn').onclick = async () => {
   if (!inChat) return;
   inChat = false; score.chats++; saveScore();

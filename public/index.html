@@ -15,7 +15,7 @@
   body{
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:#14081f;
-    color:var(--text);height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;overscroll-behavior:none;
+    color:var(--text);height:var(--app-h,100dvh);overflow:hidden;display:flex;flex-direction:column;align-items:center;overscroll-behavior:none;
   }
   body::before{content:"";position:fixed;inset:0;z-index:-1;background:
     radial-gradient(900px 600px at 15% -10%,#5b21b6 0%,transparent 55%),
@@ -522,6 +522,31 @@ function startReply(div){
   $('input').focus({preventScroll:true});
 }
 $('replyCancel').onclick = () => { replyTo = null; $('replyBar').classList.add('hidden'); };
+// slide a message right to reply
+(function(){
+  let startX = 0, startY = 0, target = null, dx = 0;
+  const box = $('messages');
+  box.addEventListener('touchstart', e => {
+    target = e.target.closest('.msg.me,.msg.them,.msg.photo');
+    if (!target) return;
+    startX = e.touches[0].clientX; startY = e.touches[0].clientY; dx = 0;
+    target.style.transition = 'none';
+  }, {passive:true});
+  box.addEventListener('touchmove', e => {
+    if (!target) return;
+    dx = e.touches[0].clientX - startX;
+    const dy = Math.abs(e.touches[0].clientY - startY);
+    if (dx > 8 && dx > dy) target.style.transform = 'translateX(' + Math.min(dx, 64) + 'px)';
+  }, {passive:true});
+  box.addEventListener('touchend', () => {
+    if (!target) return;
+    const el = target; target = null;
+    el.style.transition = 'transform .25s cubic-bezier(.22,1,.36,1)';
+    el.style.transform = '';
+    if (dx > 48){ if (navigator.vibrate) navigator.vibrate(15); startReply(el); }
+    dx = 0;
+  });
+})();
 document.addEventListener('click', e => {
   if (!e.target.closest('.msg') && !e.target.closest('.react-bar'))
     document.querySelectorAll('.react-bar').forEach(b => b.remove());
@@ -615,10 +640,12 @@ function renderGifPanel(){
 async function sendGifUrl(url){
   if (!inChat) return;
   const mid = newMid();
-  const {status} = await post('/api/gif', {url, mid});
-  if (status !== 200){ toast('Not sent, try again'); return; }
-  addPhoto(url, true, mid);
   $('gifPanel').classList.add('hidden');
+  $('input').focus({preventScroll:true}); // keyboard back right away, inside the tap
+  addPhoto(url, true, mid);
+  scrollBottom();
+  const {status} = await post('/api/gif', {url, mid});
+  if (status !== 200) toast('Not sent, try again');
   $('input').focus({preventScroll:true});
   scrollBottom();
 }
@@ -646,7 +673,12 @@ async function sendMessage(){
 $('sendBtn').addEventListener('pointerdown', e => e.preventDefault()); // keep keyboard open
 $('sendBtn').onclick = sendMessage;
 $('input').addEventListener('focus', scrollBottom);
-if (window.visualViewport) visualViewport.addEventListener('resize', scrollBottom);
+function fitViewport(){
+  if (window.visualViewport)
+    document.documentElement.style.setProperty('--app-h', visualViewport.height + 'px');
+  scrollBottom();
+}
+if (window.visualViewport){ visualViewport.addEventListener('resize', fitViewport); fitViewport(); }
 $('input').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
 });

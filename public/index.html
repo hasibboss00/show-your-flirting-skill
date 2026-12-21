@@ -593,7 +593,7 @@ function openReactBar(div){
 let replyTo = null;
 function startReply(div){
   const clone = div.cloneNode(true);
-  clone.querySelectorAll('.react-badge,.tick,.quote').forEach(x => x.remove());
+  clone.querySelectorAll('.react-badge,.tick,.quote,.meta').forEach(x => x.remove());
   replyTo = clone.textContent.trim().slice(0, 90) || 'GIF';
   $('replyText').textContent = '↩ ' + replyTo;
   $('replyBar').classList.remove('hidden');

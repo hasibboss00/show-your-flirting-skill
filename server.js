@@ -1,0 +1,278 @@
+// Show Your Flirting Skill — anonymous 1-to-1 text chat.
+// No accounts, no profiles, no chat storage. Everything lives in memory
+// and disappears when people leave.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+const INDEX = path.join(__dirname, 'public', 'index.html');
+
+const clients = new Map(); // id -> client
+const queue = []; // ids waiting for a match, in arrival order
+const noRematch = new Map(); // "idA|idB" -> expiry timestamp
+
+const STARTERS = [
+  'চ্যালেঞ্জ: প্রথম লাইনেই ওকে হাসাতে পারো?',
+  'চ্যালেঞ্জ: “হাই” না বলে কথা শুরু করো!',
+  'চ্যালেঞ্জ: এক লাইনে নিজেকে ইন্টারেস্টিং করে তোলো!',
+  'প্রশ্ন দিয়ে শুরু করো: আজকের সবচেয়ে মজার ঘটনা কী?',
+  'চ্যালেঞ্জ: ওর পছন্দের খাবার আন্দাজ করো!',
+  'চ্যালেঞ্জ: তিনটা শব্দে নিজেকে বর্ণনা করো!',
+];
+
+const ALLOWED_REACTIONS = ['❤️', '😂', '🔥', '😍', '👏'];
+
+function id() { return crypto.randomBytes(12).toString('hex'); }
+
+function send(client, event, data) {
+  if (!client || !client.res || client.res.writableEnded) return;
+  client.res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function stats() {
+  let chatting = 0;
+  for (const c of clients.values()) if (c.partnerId) chatting++;
+  return { online: clients.size, waiting: queue.length, chatting };
+}
+
+function broadcastStats() {
+  const s = stats();
+  for (const c of clients.values()) send(c, 'stats', s);
+}
+
+function pairKey(a, b) { return [a, b].sort().join('|'); }
+
+function canPair(a, b) {
+  if (a.id === b.id) return false;
+  const exp = noRematch.get(pairKey(a.id, b.id));
+  if (exp && exp > Date.now()) return false;
+  return true;
+}
+
+function commonInterests(a, b) {
+  return a.interests.filter(i => b.interests.includes(i));
+}
+
+function tryMatch() {
+  // Prefer a pair sharing an interest; otherwise pair people who have
+  // waited 8+ seconds so nobody waits forever for a perfect match.
+  let changed = true;
+  while (changed && queue.length >= 2) {
+    changed = false;
+    outer:
+    for (let i = 0; i < queue.length; i++) {
+      const a = clients.get(queue[i]);
+      if (!a) continue;
+      for (let j = i + 1; j < queue.length; j++) {
+        const b = clients.get(queue[j]);
+        if (!b || !canPair(a, b)) continue;
+        const shared = commonInterests(a, b);
+        const waitedLong = Date.now() - Math.min(a.waitingSince, b.waitingSince) > 8000;
+        if (shared.length === 0 && !waitedLong && queue.length > 2) continue;
+        if (shared.length === 0 && !waitedLong && a.interests.length && b.interests.length) continue;
+        // match them
+        queue.splice(j, 1); queue.splice(i, 1);
+        a.partnerId = b.id; b.partnerId = a.id;
+        a.lastPartnerId = b.id; b.lastPartnerId = a.id;
+        a.chatStartedAt = b.chatStartedAt = Date.now();
+        const starter = STARTERS[Math.floor(Math.random() * STARTERS.length)];
+        send(a, 'matched', { common: shared, starter });
+        send(b, 'matched', { common: shared, starter });
+        changed = true;
+        break outer;
+      }
+    }
+  }
+  broadcastStats();
+}
+
+function enqueue(client) {
+  client.partnerId = null;
+  client.waitingSince = Date.now();
+  if (!queue.includes(client.id)) queue.push(client.id);
+  send(client, 'waiting', stats());
+  tryMatch();
+}
+
+function leaveChat(client, reason) {
+  const partner = client.partnerId ? clients.get(client.partnerId) : null;
+  if (partner) {
+    noRematch.set(pairKey(client.id, partner.id), Date.now() + 60000);
+    partner.partnerId = null;
+    send(partner, 'partner_left', { reason: reason || 'left' });
+  }
+  client.partnerId = null;
+  const qi = queue.indexOf(client.id);
+  if (qi >= 0) queue.splice(qi, 1);
+  broadcastStats();
+  return partner;
+}
+
+function removeClient(client) {
+  leaveChat(client, 'disconnected');
+  clients.delete(client.id);
+  broadcastStats();
+}
+
+// Safety: block personal contact info from being exchanged.
+function containsPersonalInfo(text) {
+  const t = text.replace(/[\s\-()]/g, '');
+  if (/(?:\+?880|0)1[3-9]\d{8}/.test(t)) return true; // BD mobile
+  if (/\b\d{11,}\b/.test(t)) return true; // long number runs
+  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) return true; // email
+  if (/(https?:\/\/|www\.|\.com\b|\.bd\b|facebook|instagram|whatsapp|telegram|messenger|imo\b)/i.test(text)) return true;
+  return false;
+}
+
+function readBody(req) {
+  return new Promise(resolve => {
+    let body = '';
+    req.on('data', chunk => { body += chunk; if (body.length > 10000) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(body || '{}')); } catch { resolve({}); } });
+    req.on('error', () => resolve({}));
+  });
+}
+
+function json(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(obj));
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+
+  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    fs.readFile(INDEX, (err, data) => {
+      if (err) { res.writeHead(500); return res.end('error'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, ...stats() });
+  if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, stats());
+
+  if (req.method === 'GET' && url.pathname === '/api/events') {
+    const client = clients.get(url.searchParams.get('id') || '');
+    if (!client) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.write(': connected\n\n');
+    client.res = res;
+    client.lastSeen = Date.now();
+    send(client, 'stats', stats());
+    if (client.partnerId) send(client, 'matched', { common: [], starter: STARTERS[0], resumed: true });
+    else if (queue.includes(client.id)) send(client, 'waiting', stats());
+    const ping = setInterval(() => { if (!res.writableEnded) res.write(': ping\n\n'); }, 25000);
+    req.on('close', () => {
+      clearInterval(ping);
+      // Small grace period for refresh / network blips.
+      client.disconnectTimer = setTimeout(() => {
+        if (clients.get(client.id) === client && (!client.res || client.res.writableEnded)) removeClient(client);
+      }, 15000);
+    });
+    return;
+  }
+
+  if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
+  const body = await readBody(req);
+
+  if (url.pathname === '/api/join') {
+    if (body.adult !== true) return json(res, 400, { error: 'adult_required' });
+    const interests = Array.isArray(body.interests)
+      ? body.interests.filter(i => typeof i === 'string').slice(0, 6).map(i => i.slice(0, 30))
+      : [];
+    const client = {
+      id: id(), res: null, partnerId: null, lastPartnerId: null,
+      interests, waitingSince: Date.now(), lastSeen: Date.now(),
+      msgTimes: [], reports: 0,
+    };
+    clients.set(client.id, client);
+    // Client connects to /api/events next; queue after a tick so the
+    // 'matched'/'waiting' event is not missed.
+    setTimeout(() => { if (clients.has(client.id) && !client.partnerId) enqueue(client); }, 350);
+    broadcastStats();
+    return json(res, 200, { id: client.id, ...stats() });
+  }
+
+  const client = clients.get(body.id || '');
+  if (!client) return json(res, 404, { error: 'not_found' });
+  client.lastSeen = Date.now();
+
+  if (url.pathname === '/api/message') {
+    const text = String(body.text || '').trim().slice(0, 500);
+    if (!text) return json(res, 400, { error: 'empty' });
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    const now = Date.now();
+    client.msgTimes = client.msgTimes.filter(t => now - t < 10000);
+    if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
+    if (containsPersonalInfo(text)) return json(res, 422, { error: 'personal_info' });
+    client.msgTimes.push(now);
+    send(partner, 'message', { text, at: now });
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/typing') {
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (partner) send(partner, 'typing', {});
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/react') {
+    if (!ALLOWED_REACTIONS.includes(body.emoji)) return json(res, 400, { error: 'bad_reaction' });
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    send(partner, 'reaction', { emoji: body.emoji });
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/next') {
+    leaveChat(client, 'next');
+    enqueue(client);
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/report') {
+    const partner = leaveChat(client, 'reported');
+    if (partner) partner.reports++;
+    enqueue(client);
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/rate') {
+    const stars = Math.max(1, Math.min(5, parseInt(body.stars, 10) || 0));
+    const target = client.lastPartnerId ? clients.get(client.lastPartnerId) : null;
+    if (target && stars) send(target, 'rated', { stars });
+    return json(res, 200, { ok: true, delivered: !!target });
+  }
+
+  if (url.pathname === '/api/leave') {
+    leaveChat(client, 'left');
+    clients.delete(client.id);
+    broadcastStats();
+    return json(res, 200, { ok: true });
+  }
+
+  return json(res, 404, { error: 'not_found' });
+});
+
+// Re-check the queue so long-waiting people get matched with anyone.
+setInterval(tryMatch, 2000);
+// Clean stale sessions that never connected.
+setInterval(() => {
+  const now = Date.now();
+  for (const c of [...clients.values()]) {
+    if (!c.res && now - c.lastSeen > 60000) removeClient(c);
+  }
+  for (const [k, exp] of noRematch) if (exp < now) noRematch.delete(k);
+}, 30000);
+
+server.listen(PORT, () => console.log(`Show Your Flirting Skill running on port ${PORT}`));

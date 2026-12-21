@@ -1,0 +1,1 @@
+{"description":"Anonymous 1-to-1 text chat — show your flirting skill. No signup, no profiles, no chat storage.","engines":{"node":">=18"},"main":"server.js","name":"show-your-flirting-skill","scripts":{"start":"node server.js"},"version":"1.0.0"}

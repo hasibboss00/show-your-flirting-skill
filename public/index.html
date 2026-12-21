@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Show Your Flirting Skill — অচেনা মানুষের সাথে চ্যাট</title>
+<meta name="description" content="নাম ছাড়া, অ্যাকাউন্ট ছাড়া অচেনা মানুষের সাথে চ্যাট করো আর তোমার ফ্লার্টিং স্কিল দেখাও।">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#14081f;--card:rgba(255,255,255,.07);--border:rgba(255,255,255,.14);
+    --text:#fff5fa;--muted:#cdb8d9;--pink:#ff4d8d;--purple:#8b5cf6;--orange:#ff9a3d;
+  }
+  html,body{height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
+    background:radial-gradient(900px 600px at 15% -10%,#5b21b6 0%,transparent 55%),
+               radial-gradient(800px 550px at 110% 110%,#be185d 0%,transparent 55%),
+               var(--bg);
+    color:var(--text);min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+  }
+  .wrap{width:100%;max-width:520px;padding:20px 16px 32px;flex:1;display:flex;flex-direction:column}
+  .hidden{display:none!important}
+
+  /* ---------- home ---------- */
+  .logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:18px}
+  .logo .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--pink),var(--purple));box-shadow:0 10px 30px rgba(255,77,141,.45)}
+  .logo .mark svg{width:26px;height:26px;fill:#fff}
+  h1{font-size:clamp(30px,8vw,42px);line-height:1.12;text-align:center;margin-top:18px;font-weight:900;letter-spacing:-.5px}
+  h1 .grad{background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{text-align:center;color:var(--muted);margin-top:10px;font-size:16px;line-height:1.55}
+  .online-pill{margin:18px auto 0;display:flex;align-items:center;gap:8px;background:var(--card);
+    border:1px solid var(--border);border-radius:999px;padding:8px 16px;font-size:14px;width:fit-content}
+  .dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.8s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:18px;margin-top:18px;backdrop-filter:blur(12px)}
+  .card h2{font-size:15px;margin-bottom:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);
+    padding:9px 14px;border-radius:999px;font-size:14px;cursor:pointer;transition:.15s;font-family:inherit}
+  .chip.on{background:linear-gradient(135deg,var(--pink),var(--purple));border-color:transparent;font-weight:700}
+  .score-row{display:flex;justify-content:space-around;text-align:center}
+  .score-row b{font-size:22px;display:block}
+  .score-row span{font-size:12px;color:var(--muted)}
+  .rules{color:var(--muted);font-size:13.5px;line-height:1.75}
+  .age{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;line-height:1.5;cursor:pointer}
+  .age input{width:20px;height:20px;margin-top:1px;accent-color:var(--pink);flex:none}
+  .start{margin-top:18px;width:100%;border:0;cursor:pointer;padding:17px;border-radius:18px;
+    font-size:18px;font-weight:800;color:#fff;font-family:inherit;
+    background:linear-gradient(135deg,var(--pink),var(--purple));box-shadow:0 14px 34px rgba(255,77,141,.4);transition:.15s}
+  .start:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+  .start:not(:disabled):active{transform:scale(.98)}
+  .foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:16px;line-height:1.6}
+
+  /* ---------- searching ---------- */
+  .searching{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+  .radar{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:44px;
+    background:var(--card);border:1px solid var(--border);animation:beat 1.2s ease-in-out infinite}
+  @keyframes beat{50%{transform:scale(1.09)}}
+  .searching h2{font-size:22px}
+  .searching p{color:var(--muted);line-height:1.6;max-width:340px}
+  .ghost-btn{background:var(--card);border:1px solid var(--border);color:var(--text);
+    padding:12px 22px;border-radius:14px;font-size:15px;cursor:pointer;font-family:inherit}
+
+  /* ---------- chat ---------- */
+  #chatScreen{flex:1;display:flex;flex-direction:column;min-height:0}
+  .chat-head{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}
+  .avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none;
+    background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .chat-head .who{flex:1;min-width:0}
+  .chat-head .who b{display:block;font-size:16px}
+  .chat-head .who span{font-size:12.5px;color:var(--muted)}
+  .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;
+    padding:9px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+  .meter{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);
+    border-radius:14px;padding:9px 13px;font-size:13px;margin-bottom:12px}
+  .meter .bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .meter .fill{height:100%;width:5%;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--orange));transition:width .5s}
+  #messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 12px;min-height:180px}
+  .msg{max-width:80%;padding:11px 15px;border-radius:19px;line-height:1.5;font-size:15.5px;word-wrap:break-word;white-space:pre-wrap;animation:pop .18s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}}
+  .msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--pink),var(--purple));border-bottom-right-radius:6px}
+  .msg.them{align-self:flex-start;background:rgba(255,255,255,.11);border:1px solid var(--border);border-bottom-left-radius:6px}
+  .msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:13px;text-align:center;max-width:92%}
+  .msg.starter{align-self:center;background:rgba(255,154,61,.14);border:1px solid rgba(255,154,61,.4);color:#ffd9ae;font-size:13.5px;text-align:center;max-width:92%}
+  .msg.react{align-self:flex-start;background:transparent;font-size:30px;padding:2px 8px}
+  .msg.react.me{align-self:flex-end}
+  .typing{align-self:flex-start;background:rgba(255,255,255,.11);border:1px solid var(--border);
+    border-radius:19px;border-bottom-left-radius:6px;padding:13px 16px;display:flex;gap:5px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{50%{opacity:.25;transform:translateY(-3px)}}
+  .reactions{display:flex;gap:8px;padding:2px 0 10px}
+  .reactions button{flex:1;background:var(--card);border:1px solid var(--border);border-radius:13px;
+    font-size:20px;padding:8px 0;cursor:pointer;transition:.12s}
+  .reactions button:active{transform:scale(1.18)}
+  .composer{display:flex;gap:9px;align-items:flex-end}
+  .composer textarea{flex:1;resize:none;border:1px solid var(--border);background:rgba(255,255,255,.08);
+    color:var(--text);border-radius:17px;padding:14px 16px;font-size:16px;font-family:inherit;max-height:110px;outline:none}
+  .composer textarea:focus{border-color:var(--pink)}
+  .send{width:52px;height:52px;flex:none;border:0;border-radius:17px;cursor:pointer;color:#fff;font-size:21px;
+    background:linear-gradient(135deg,var(--pink),var(--purple))}
+  .chat-actions{display:flex;gap:9px;margin-top:11px}
+  .chat-actions button{flex:1;padding:13px;border-radius:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid var(--border)}
+  #nextBtn{background:linear-gradient(135deg,var(--orange),var(--pink));color:#fff;border:0}
+  #endBtn{background:var(--card);color:var(--text)}
+
+  /* ---------- rating sheet ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(10,3,18,.72);display:grid;place-items:end center;z-index:10;backdrop-filter:blur(4px)}
+  .sheet{width:100%;max-width:520px;background:#221036;border:1px solid var(--border);border-bottom:0;
+    border-radius:26px 26px 0 0;padding:26px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;animation:up .25s ease}
+  @keyframes up{from{transform:translateY(40px);opacity:0}}
+  .sheet h2{font-size:21px;margin-bottom:8px}
+  .sheet p{color:var(--muted);line-height:1.6;font-size:14.5px}
+  .stars{display:flex;justify-content:center;gap:6px;margin:18px 0 6px}
+  .stars button{background:none;border:0;font-size:42px;cursor:pointer;filter:grayscale(1);opacity:.45;transition:.12s;padding:2px}
+  .stars button.on{filter:none;opacity:1;transform:scale(1.12)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);z-index:20;
+    background:#2c1547;border:1px solid var(--border);color:var(--text);padding:13px 20px;border-radius:15px;
+    font-size:14.5px;transition:.3s;max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="homeScreen">
+    <div class="logo">
+      <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.6 2.2 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.5 0 5.3 3.6 3.7 6.7C19.5 16.3 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg></div>
+    </div>
+    <h1>Show Your<br><span class="grad">Flirting Skill</span> 💘</h1>
+    <p class="tagline">নাম নেই, ছবি নেই, অ্যাকাউন্ট নেই।<br>অচেনা একজন মানুষের সাথে চ্যাট করো,<br>আর দেখাও তোমার ফ্লার্টিং স্কিল কতটা!</p>
+
+    <div class="online-pill"><span class="dot"></span><span id="onlineText">অনলাইন দেখা হচ্ছে…</span></div>
+
+    <div class="card" id="scoreCard">
+      <div class="score-row">
+        <div><b id="myChats">০</b><span>মোট চ্যাট</span></div>
+        <div><b id="myAvg">—</b><span>স্কিল রেটিং</span></div>
+        <div><b id="myHearts">০</b><span>পাওয়া ❤️</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>তোমার পছন্দ বেছে নাও (সর্বোচ্চ ৩টা) — একই পছন্দের মানুষ আগে মিলবে</h2>
+      <div class="chips" id="interestChips"></div>
+    </div>
+
+    <div class="card rules">
+      সম্মান দিয়ে কথা বলো। ফোন নম্বর, ফেসবুক, লিংক — এসব দেওয়া যাবে না, সিস্টেম আটকে দেবে।
+      খারাপ লাগলে যেকোনো সময় <b>Next</b> চাপলেই নতুন মানুষ, আর <b>Report</b> করলে ওই মানুষ আর আসবে না।
+      চ্যাট শেষ হলেই সব মুছে যায়, কিছুই সেভ থাকে না।
+    </div>
+
+    <label class="age">
+      <input type="checkbox" id="ageCheck">
+      <span>আমার বয়স ১৮ বছর বা তার বেশি, আর আমি উপরের নিয়মগুলো মেনে চলব।</span>
+    </label>
+
+    <button class="start" id="startBtn" disabled>চ্যাট শুরু করো 🔥</button>
+    <p class="foot">শুধু লেখায় চ্যাট • কোনো সাইনআপ নেই • চ্যাট সেভ হয় না<br>বন্ধুকে লিংকটা পাঠাও, তাহলেই তাড়াতাড়ি মানুষ পাবে!</p>
+  </section>
+
+  <!-- SEARCHING -->
+  <section id="searchScreen" class="hidden searching">
+    <div class="radar">💘</div>
+    <h2>তোমার জন্য মানুষ খুঁজছি…</h2>
+    <p id="searchText">একটু অপেক্ষা করো, কেউ অনলাইনে এলেই সাথে সাথে মিলিয়ে দেব।</p>
+    <button class="ghost-btn" id="shareBtn">বন্ধুকে লিংক পাঠাও 📤</button>
+    <button class="ghost-btn" id="cancelSearchBtn">বাতিল করো</button>
+  </section>
+
+  <!-- CHAT -->
+  <section id="chatScreen" class="hidden">
+    <div class="chat-head">
+      <div class="avatar">🫣</div>
+      <div class="who"><b>অচেনা মানুষ</b><span id="chatSub">অনলাইনে আছে</span></div>
+      <button class="icon-btn" id="reportBtn">⚠️ Report</button>
+    </div>
+    <div class="meter"><span>💘 স্কিল মিটার</span><div class="bar"><div class="fill" id="meterFill"></div></div><b id="meterPct">৫%</b></div>
+    <div id="messages"></div>
+    <div class="reactions" id="reactionBar"></div>
+    <div class="composer">
+      <textarea id="input" rows="1" maxlength="500" placeholder="কিছু একটা মজার লিখো…"></textarea>
+      <button class="send" id="sendBtn" aria-label="পাঠাও">➤</button>
+    </div>
+    <div class="chat-actions">
+      <button id="endBtn">শেষ করো</button>
+      <button id="nextBtn">Next মানুষ →</button>
+    </div>
+  </section>
+</div>
+
+<!-- RATING -->
+<div class="overlay hidden" id="ratingOverlay">
+  <div class="sheet">
+    <h2 id="ratingTitle">চ্যাট শেষ!</h2>
+    <p>ওর ফ্লার্টিং স্কিল কেমন ছিল? স্টার দিয়ে জানিয়ে দাও,<br>ও নিজের স্কোরে সেটা দেখতে পাবে।</p>
+    <div class="stars" id="stars"></div>
+    <button class="start" id="rateNextBtn">নতুন মানুষ খুঁজো 🔥</button>
+    <button class="ghost-btn" id="rateHomeBtn" style="margin-top:10px;width:100%">হোমে ফিরে যাও</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const INTERESTS = ['🎵 গান','🎬 সিনেমা','⚽ খেলা','🍔 খাবার','✈️ ঘোরাঘুরি','📚 বই','🎮 গেম','😂 মজা','💼 ক্যারিয়ার','🌙 রাত জাগা'];
+const REACTIONS = ['❤️','😂','🔥','😍','👏'];
+
+let myId = null, es = null, selected = new Set(), inChat = false;
+let meter = 5, typingTimer = null, lastTypingSent = 0, chosenStars = 0;
+
+// local score (only on this phone)
+const score = JSON.parse(localStorage.getItem('syfs_score') || '{"chats":0,"stars":0,"ratings":0,"hearts":0}');
+function saveScore(){ localStorage.setItem('syfs_score', JSON.stringify(score)); renderScore(); }
+function renderScore(){
+  $('myChats').textContent = bn(score.chats);
+  $('myAvg').textContent = score.ratings ? bn((score.stars/score.ratings).toFixed(1)) + ' ⭐' : '—';
+  $('myHearts').textContent = bn(score.hearts);
+}
+renderScore();
+
+// interests
+INTERESTS.forEach(name => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = name;
+  b.onclick = () => {
+    if (selected.has(name)) selected.delete(name);
+    else if (selected.size < 3) selected.add(name);
+    else return toast('সর্বোচ্চ ৩টা পছন্দ বেছে নেওয়া যাবে');
+    b.classList.toggle('on', selected.has(name));
+  };
+  $('interestChips').appendChild(b);
+});
+REACTIONS.forEach(e => {
+  const b = document.createElement('button');
+  b.textContent = e;
+  b.onclick = () => { post('/api/react', {emoji:e}); addMsg(e, 'react me'); bumpMeter(4); };
+  $('reactionBar').appendChild(b);
+});
+for (let i = 1; i <= 5; i++){
+  const b = document.createElement('button');
+  b.textContent = '⭐';
+  b.onclick = () => {
+    chosenStars = i;
+    [...$('stars').children].forEach((s, idx) => s.classList.toggle('on', idx < i));
+    post('/api/rate', {stars:i});
+    toast('রেটিং পাঠিয়ে দিয়েছি ⭐');
+  };
+  $('stars').appendChild(b);
+}
+
+let toastTimer;
+function toast(text){
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+async function post(path, data = {}){
+  try {
+    const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id: myId, ...data})});
+    return {status: r.status, body: await r.json().catch(() => ({}))};
+  } catch { return {status: 0, body: {}}; }
+}
+
+async function refreshStats(){
+  try {
+    const s = await (await fetch('/api/stats')).json();
+    $('onlineText').textContent = s.online > 0
+      ? `এখন ${bn(s.online)} জন অনলাইনে আছে`
+      : 'এখন কেউ অনলাইনে নেই — তুমিই প্রথম হও!';
+    if (!$('searchScreen').classList.contains('hidden'))
+      $('searchText').textContent = s.online <= 1
+        ? 'এখন তুমি একাই অনলাইনে আছো। বন্ধুকে লিংকটা পাঠাও, ও এলেই সাথে সাথে চ্যাট শুরু হবে!'
+        : `${bn(s.online)} জন অনলাইনে আছে, তোমার জন্য একজনকে মিলিয়ে দিচ্ছি…`;
+  } catch {}
+}
+refreshStats(); setInterval(refreshStats, 5000);
+
+function show(screen){
+  ['homeScreen','searchScreen','chatScreen'].forEach(s => $(s).classList.toggle('hidden', s !== screen));
+}
+
+$('ageCheck').onchange = e => $('startBtn').disabled = !e.target.checked;
+
+$('startBtn').onclick = async () => {
+  $('startBtn').disabled = true;
+  const {body} = await post('/api/join', {adult: true, interests: [...selected]});
+  if (!body.id){ toast('কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করো'); $('startBtn').disabled = false; return; }
+  myId = body.id;
+  connect();
+  show('searchScreen'); refreshStats();
+};
+
+function connect(){
+  if (es) es.close();
+  es = new EventSource('/api/events?id=' + myId);
+  es.addEventListener('matched', e => {
+    const d = JSON.parse(e.data);
+    inChat = true; meter = 5; updateMeter();
+    $('messages').innerHTML = '';
+    addMsg('মিলে গেছে! অচেনা মানুষটা অনলাইনে আছে, কথা শুরু করো 💬', 'sys');
+    if (d.common && d.common.length) addMsg('দুজনেরই পছন্দ: ' + d.common.join('  '), 'sys');
+    if (d.starter) addMsg(d.starter, 'starter');
+    $('chatSub').textContent = 'অনলাইনে আছে';
+    show('chatScreen');
+    $('input').focus();
+  });
+  es.addEventListener('waiting', () => { if (!inChat) show('searchScreen'); });
+  es.addEventListener('message', e => {
+    hideTyping();
+    addMsg(JSON.parse(e.data).text, 'them');
+    bumpMeter(3);
+  });
+  es.addEventListener('typing', () => showTyping());
+  es.addEventListener('reaction', e => {
+    const emoji = JSON.parse(e.data).emoji;
+    addMsg(emoji, 'react');
+    bumpMeter(6);
+    if (emoji === '❤️'){ score.hearts++; saveScore(); }
+  });
+  es.addEventListener('partner_left', () => {
+    if (!inChat) return;
+    inChat = false; score.chats++; saveScore();
+    openRating('ও চ্যাট ছেড়ে গেছে!');
+  });
+  es.addEventListener('rated', e => {
+    const stars = JSON.parse(e.data).stars;
+    score.stars += stars; score.ratings++; saveScore();
+    toast(`তোমার ফ্লার্টিং স্কিলে ${bn(stars)} স্টার পেয়েছো ⭐`);
+  });
+  es.addEventListener('stats', refreshStats);
+}
+
+function addMsg(text, cls){
+  const div = document.createElement('div');
+  div.className = 'msg ' + cls; div.textContent = text;
+  $('messages').appendChild(div);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+function showTyping(){
+  hideTyping();
+  const div = document.createElement('div');
+  div.className = 'typing'; div.id = 'typingBubble';
+  div.innerHTML = '<i></i><i></i><i></i>';
+  $('messages').appendChild(div);
+  $('messages').scrollTop = $('messages').scrollHeight;
+  typingTimer = setTimeout(hideTyping, 3500);
+}
+function hideTyping(){ const t = $('typingBubble'); if (t) t.remove(); clearTimeout(typingTimer); }
+
+function bumpMeter(n){ meter = Math.min(100, meter + n); updateMeter(); }
+function updateMeter(){ $('meterFill').style.width = meter + '%'; $('meterPct').textContent = bn(meter) + '%'; }
+
+async function sendMessage(){
+  const text = $('input').value.trim();
+  if (!text || !inChat) return;
+  const {status} = await post('/api/message', {text});
+  if (status === 422){ toast('ফোন নম্বর, লিংক বা সোশ্যাল আইডি দেওয়া যাবে না 🙏'); return; }
+  if (status === 429){ toast('একটু ধীরে লিখো 😅'); return; }
+  if (status !== 200){ toast('মেসেজ যায়নি, আবার চেষ্টা করো'); return; }
+  $('input').value = ''; $('input').style.height = 'auto';
+  addMsg(text, 'me'); bumpMeter(2);
+}
+$('sendBtn').onclick = sendMessage;
+$('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+$('input').addEventListener('input', e => {
+  e.target.style.height = 'auto';
+  e.target.style.height = Math.min(110, e.target.scrollHeight) + 'px';
+  const now = Date.now();
+  if (now - lastTypingSent > 2000){ lastTypingSent = now; post('/api/typing'); }
+});
+
+function openRating(title){
+  chosenStars = 0;
+  [...$('stars').children].forEach(s => s.classList.remove('on'));
+  $('ratingTitle').textContent = title;
+  $('ratingOverlay').classList.remove('hidden');
+}
+function closeRating(){ $('ratingOverlay').classList.add('hidden'); }
+
+$('nextBtn').onclick = async () => {
+  if (!inChat) return;
+  inChat = false; score.chats++; saveScore();
+  await post('/api/next');
+  openRating('নতুন মানুষ খুঁজছি…');
+};
+$('reportBtn').onclick = async () => {
+  if (!inChat) return;
+  inChat = false; score.chats++; saveScore();
+  await post('/api/report');
+  toast('রিপোর্ট হয়ে গেছে, ওই মানুষ আর আসবে না');
+  show('searchScreen'); refreshStats();
+};
+$('endBtn').onclick = async () => {
+  if (inChat){ score.chats++; saveScore(); }
+  inChat = false;
+  await post('/api/leave');
+  if (es) es.close();
+  myId = null;
+  openRating('চ্যাট শেষ!');
+  $('rateNextBtn').textContent = 'আবার চ্যাট শুরু করো 🔥';
+};
+$('rateNextBtn').onclick = async () => {
+  closeRating();
+  if (myId){ show('searchScreen'); refreshStats(); }
+  else { show('homeScreen'); $('startBtn').disabled = !$('ageCheck').checked; $('rateNextBtn').textContent = 'নতুন মানুষ খুঁজো 🔥'; }
+};
+$('rateHomeBtn').onclick = async () => {
+  closeRating();
+  if (myId){ await post('/api/leave'); if (es) es.close(); myId = null; }
+  inChat = false;
+  show('homeScreen');
+  $('startBtn').disabled = !$('ageCheck').checked;
+  refreshStats();
+};
+$('cancelSearchBtn').onclick = async () => {
+  await post('/api/leave');
+  if (es) es.close();
+  myId = null; inChat = false;
+  show('homeScreen');
+  $('startBtn').disabled = !$('ageCheck').checked;
+};
+$('shareBtn').onclick = async () => {
+  const data = {title: 'Show Your Flirting Skill', text: 'অচেনা মানুষের সাথে চ্যাট করে তোমার ফ্লার্টিং স্কিল দেখাও 💘', url: location.href};
+  if (navigator.share){ try { await navigator.share(data); } catch {} }
+  else { await navigator.clipboard.writeText(location.href); toast('লিংক কপি হয়ে গেছে, বন্ধুকে পাঠাও 📤'); }
+};
+window.addEventListener('beforeunload', () => {
+  if (myId) navigator.sendBeacon('/api/leave', JSON.stringify({id: myId}));
+});
+</script>
+</body>
+</html>

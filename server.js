@@ -120,12 +120,35 @@ function removeClient(client) {
 }
 
 // Safety: block personal contact info from being exchanged.
+// Contact-sharing + harassment/sexual words, incl. short forms (fb, wp, num)
+// and spaced/dotted evasions (f b, f.b, whats app).
+const BLOCKED_WORDS = [
+  // contact / social, full + short forms
+  'facebook','fb','instagram','insta','ig','whatsapp','wp','messenger','telegram','tg',
+  'imo','snapchat','snap','tiktok','discord','viber','skype','signal','wechat','lineid',
+  'number','num','nmbr','phone','phn','mobile','mob','contact','callme','inboxme','dmme',
+  'gmail','yahoo','hotmail','outlook','email','mailid','address','location','basakoi','thako',
+  // sexual / harassment, English
+  'sex','porn','nude','nudes','naked','horny','fuck','fucking','dick','pussy','boobs','tits',
+  'blowjob','handjob','masturbate','rape','bitch','slut','whore','hooker','prostitute',
+  'sendpic','sendphoto','videocall','voicecall','meetme','hotel','roomnumber',
+  // sexual / harassment, Banglish + Bangla
+  'choda','chudi','chod','magi','khanki','randi','beshya','baler','kuttar','harami',
+  'নগ্ন','যৌন','ধর্ষণ','মাগি','খানকি','বেশ্যা','রেন্ডি',
+];
 function containsPersonalInfo(text) {
   const t = text.replace(/[\s\-()]/g, '');
   if (/(?:\+?880|0)1[3-9]\d{8}/.test(t)) return true; // BD mobile
-  if (/\b\d{11,}\b/.test(t)) return true; // long number runs
+  if (/\b\d{7,}\b/.test(t)) return true; // long number runs
   if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) return true; // email
-  if (/(https?:\/\/|www\.|\.com\b|\.bd\b|facebook|instagram|whatsapp|telegram|messenger|imo\b)/i.test(text)) return true;
+  if (/(https?:\/\/|www\.|\.(com|bd|net|org|xyz|online|io|me)\b)/i.test(text)) return true; // links
+  // normalize: lowercase, strip separators so f.b / f b / whats-app collapse
+  const flat = text.toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+  const words = text.toLowerCase().split(/[^a-z0-9\u0980-\u09FF]+/).filter(Boolean);
+  for (const w of BLOCKED_WORDS) {
+    if (w.length <= 3) { if (words.includes(w)) return true; if (['fb','wp','tg'].includes(w) && flat.includes(w)) return true; }
+    else if (flat.includes(w)) return true;
+  }
   return false;
 }
 

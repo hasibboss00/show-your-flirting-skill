@@ -662,7 +662,7 @@ async function sendMessage(){
   if (!text || !inChat) return;
   const mid = newMid();
   const {status} = await post('/api/message', {text, mid, reply: replyTo || ''});
-  if (status === 422){ toast('No phone numbers or links 🙏'); return; }
+  if (status === 422){ toast('Not allowed here 🙏 Keep it clean & anonymous'); return; }
   if (status === 429){ toast('Slow down a little 😅'); return; }
   if (status !== 200){ toast('Message not sent, try again'); return; }
   $('input').innerHTML = '';

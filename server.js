@@ -11,7 +11,9 @@ const INDEX = path.join(__dirname, 'public', 'index.html');
 
 const clients = new Map(); // id -> client
 const queue = []; // ids waiting for a match, in arrival order
-const noRematch = new Map(); // "idA|idB" -> expiry timestamp
+const noRematch = new Map();
+let totalVisits = 0, totalChats = 0; // since server start
+const since = new Date().toISOString(); // "idA|idB" -> expiry timestamp
 
 const STARTERS = [
   'Challenge: make them laugh with your very first line!',
@@ -36,7 +38,7 @@ function send(client, event, data) {
 function stats() {
   let chatting = 0;
   for (const c of clients.values()) if (c.partnerId) chatting++;
-  return { online: clients.size, waiting: queue.length, chatting };
+  return { online: clients.size, waiting: queue.length, chatting, totalVisits, totalChats, since };
 }
 
 function broadcastStats() {
@@ -81,6 +83,7 @@ function tryMatch() {
         a.lastPartnerId = b.id; b.lastPartnerId = a.id;
         a.chatStartedAt = b.chatStartedAt = Date.now();
         const starter = STARTERS[Math.floor(Math.random() * STARTERS.length)];
+        totalChats++;
         send(a, 'matched', { common: shared, starter, partner: pub(b) });
         send(b, 'matched', { common: shared, starter, partner: pub(a) });
         changed = true;
@@ -176,7 +179,7 @@ function json(res, code, obj) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
 
-  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) { totalVisits++;
     fs.readFile(INDEX, (err, data) => {
       if (err) { res.writeHead(500); return res.end('error'); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

@@ -116,7 +116,13 @@
   /* ============ App column ============ */
   .app{position:relative;z-index:1;width:min(100%,560px);margin:0 auto;padding:0 clamp(18px,5vw,28px);
        display:flex;flex-direction:column;min-height:100dvh}
-  .app.chat-mode{height:var(--app-h,100dvh);min-height:0}
+  .app.chat-mode{position:fixed;left:0;right:0;top:var(--app-top,0px);
+    height:var(--app-h,100dvh);min-height:0;overflow:hidden}
+  body.chat-lock{overflow:hidden;overscroll-behavior:none}
+  .app.chat-mode .topbar,.app.chat-mode .chat-head,.app.chat-mode .chem-row,
+  .app.chat-mode .tool-hint,.app.chat-mode .quick-wrap,.app.chat-mode .toolbar,
+  .app.chat-mode .reply-bar,.app.chat-mode .composer{flex:0 0 auto}
+  .app.chat-mode .messages{flex:1 1 auto;min-height:0}
 
   /* ============ Top bar ============ */
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;
@@ -1571,7 +1577,9 @@
       $("screen-" + n).classList.toggle("active", n === name);
     });
     $("app").classList.toggle("chat-mode", name === "chat");
+    document.body.classList.toggle("chat-lock", name === "chat");
     window.scrollTo(0, 0);
+    if (name === "chat") fitViewport();
   }
 
   /* ---------- Toast ---------- */
@@ -2096,6 +2104,7 @@
   function fitViewport(){
     if (window.visualViewport){
       document.documentElement.style.setProperty("--app-h", window.visualViewport.height + "px");
+      document.documentElement.style.setProperty("--app-top", window.visualViewport.offsetTop + "px");
     }
     if (state.chatActive) scrollMessages();
   }

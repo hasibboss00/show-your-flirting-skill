@@ -198,6 +198,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && url.pathname === '/ads.txt') {
+    fs.readFile(path.join(__dirname, 'public', 'ads.txt'), (err, data) => {
+      if (err) { res.writeHead(404); return res.end('not found'); }
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      res.end(data);
+    });
+    return;
+  }
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, ...stats() });
   if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, stats());
 

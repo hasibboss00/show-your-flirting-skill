@@ -47,9 +47,9 @@ function broadcastStats() {
 }
 
 function pairKey(a, b) { return [a, b].sort().join('|'); }
-const AVATARS = ['🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🤖','🫣','🥰'];
+const AVATARS = ['🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🤖','🫣','🥰','🫶','😍','😘','🤩','🥳','😇','🤭','💋','❤️‍🔥'];
 const LEVELS = ['Beginner','Rising','Pro','Expert','Legend'];
-function pub(c){ return { name: c.name || 'Mystery Crush', avatar: c.avatar || '🫣', level: c.level || 'Beginner' }; }
+function pub(c){ return { name: c.name || 'Mystery Crush', avatar: c.avatar || '🫣', level: c.level || 'Beginner', gender: c.gender, rating: c.rating || 0, ratings: c.ratings || 0 }; }
 
 function canPair(a, b) {
   if (a.id === b.id) return false;
@@ -204,7 +204,7 @@ const server = http.createServer(async (req, res) => {
     client.res = res;
     client.lastSeen = Date.now();
     send(client, 'stats', stats());
-    if (client.partnerId) send(client, 'matched', { common: [], starter: STARTERS[0], resumed: true });
+    if (client.partnerId) { const p = clients.get(client.partnerId); send(client, 'matched', { common: [], starter: STARTERS[0], resumed: true, partner: p ? pub(p) : undefined }); }
     else if (queue.includes(client.id)) send(client, 'waiting', stats());
     const ping = setInterval(() => { if (!res.writableEnded) res.write(': ping\n\n'); }, 25000);
     req.on('close', () => {
@@ -231,9 +231,11 @@ const server = http.createServer(async (req, res) => {
       id: id(), res: null, partnerId: null, lastPartnerId: null,
       interests, gender: body.gender, waitingSince: Date.now(), lastSeen: Date.now(),
       msgTimes: [], reports: 0,
-      name: containsPersonalInfo(name) ? '' : name,
+      name,
       avatar: AVATARS.includes(body.avatar) ? body.avatar : '🫣',
       level: LEVELS.includes(body.level) ? body.level : 'Beginner',
+      rating: Math.max(0, Math.min(5, parseFloat(body.rating) || 0)),
+      ratings: Math.max(0, Math.min(100000, parseInt(body.ratings, 10) || 0)),
     };
     clients.set(client.id, client);
     // Client connects to /api/events next; queue after a tick so the
@@ -255,23 +257,10 @@ const server = http.createServer(async (req, res) => {
     const now = Date.now();
     client.msgTimes = client.msgTimes.filter(t => now - t < 10000);
     if (client.msgTimes.length >= 25) return json(res, 429, { error: 'too_fast' });
-    const blocked = checkMessage(text);
-    if (blocked === 'sexual') {
-      client.strikes = (client.strikes || 0) + 1;
-      if (client.strikes >= 2) {
-        send(client, 'kicked', {});
-        leaveChat(client, 'removed');
-        const qi = queue.indexOf(client.id); if (qi >= 0) queue.splice(qi, 1);
-        clients.delete(client.id); broadcastStats();
-        return json(res, 403, { error: 'kicked' });
-      }
-      return json(res, 422, { error: 'sexual_warning' });
-    }
-    if (blocked) return json(res, 422, { error: 'personal_info' });
     client.msgTimes.push(now);
     const reply = typeof body.reply === 'string' ? body.reply.trim().slice(0, 90) : '';
     send(partner, 'message', { text, mid: validMid(body.mid) || 'm' + id().slice(0, 12), at: now,
-      reply: reply && !containsPersonalInfo(reply) ? reply : '' });
+      reply });
     return json(res, 200, { ok: true });
   }
 

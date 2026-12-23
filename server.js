@@ -49,7 +49,7 @@ function broadcastStats() {
 function pairKey(a, b) { return [a, b].sort().join('|'); }
 const AVATARS = ['🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🤖','🫣','🥰','🫶','😍','😘','🤩','🥳','😇','🤭','💋','❤️‍🔥','1faf6','1f60d','1f970','1f618','1f929','1f973','1f607','1f92d','1fae3','1f60e','1f48b','2764-fe0f-200d-1f525'];
 const LEVELS = ['Beginner','Rising','Pro','Expert','Legend'];
-function pub(c){ return { name: c.name || 'Stranger', avatar: c.avatar || '🫣', level: c.level || 'Beginner', gender: c.gender, rating: c.rating || 0, ratings: c.ratings || 0 }; }
+function pub(c){ return { name: c.name || 'Stranger', avatar: c.gender === 'boy' ? 'boy' : 'girl', level: c.level || 'Beginner', gender: c.gender, rating: c.rating || 0, ratings: c.ratings || 0 }; }
 
 function canPair(a, b) {
   if (a.id === b.id) return false;
@@ -212,6 +212,7 @@ const server = http.createServer(async (req, res) => {
     });
     res.write(': connected\n\n');
     client.res = res;
+    clearTimeout(client.disconnectTimer);
     client.lastSeen = Date.now();
     send(client, 'stats', stats());
     if (client.partnerId) { const p = clients.get(client.partnerId); send(client, 'matched', { common: [], starter: STARTERS[0], resumed: true, partner: p ? pub(p) : undefined }); }
@@ -219,10 +220,16 @@ const server = http.createServer(async (req, res) => {
     const ping = setInterval(() => { if (!res.writableEnded) res.write(': ping\n\n'); }, 25000);
     req.on('close', () => {
       clearInterval(ping);
-      // Small grace period for refresh / network blips.
+      // Mark this stream gone (res.writableEnded stays false on a
+      // dropped connection, so checking it left dead clients paired
+      // forever and their partner stuck in a dead chat).
+      if (client.res === res) client.res = null;
+      // Small grace period for refresh / network blips. If they
+      // reconnect, client.res is set again and this does nothing.
+      clearTimeout(client.disconnectTimer);
       client.disconnectTimer = setTimeout(() => {
-        if (clients.get(client.id) === client && (!client.res || client.res.writableEnded)) removeClient(client);
-      }, 15000);
+        if (clients.get(client.id) === client && !client.res) removeClient(client);
+      }, 6000);
     });
     return;
   }
@@ -242,7 +249,7 @@ const server = http.createServer(async (req, res) => {
       interests, gender: body.gender, waitingSince: Date.now(), lastSeen: Date.now(),
       msgTimes: [], reports: 0,
       name,
-      avatar: AVATARS.includes(body.avatar) ? body.avatar : '🫣',
+      avatar: body.gender === 'boy' ? 'boy' : 'girl',
       level: LEVELS.includes(body.level) ? body.level : 'Beginner',
       room: typeof body.room === 'string' ? body.room.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,20) : '',
       rating: Math.max(0, Math.min(5, parseFloat(body.rating) || 0)),

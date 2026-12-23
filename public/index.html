@@ -374,6 +374,11 @@
     animation-delay:.28s}
   .secret-card .card-kicker{font-size:10.5px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;opacity:.8}
   .secret-card .secret-text{margin-top:6px;font-size:16px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
+  .secret-card.tap-secret{display:block;width:fit-content;max-width:82%;cursor:pointer;text-align:left;font:inherit;-webkit-tap-highlight-color:transparent;transition:transform .16s var(--ease-spring)}
+  .secret-card.tap-secret:active{transform:scale(.97)}
+  .secret-card .tap-label{margin-top:6px;display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:800}
+  .secret-card .tap-label .tap-lock{font-size:17px;line-height:1}
+  .secret-card .secret-text.revealing{animation:reveal .7s var(--ease-spring) both}
   @keyframes reveal{from{opacity:0;transform:rotateX(72deg) translateY(14px)}to{opacity:1;transform:none}}
   .share-result{margin-top:16px;position:relative;z-index:1;font-size:16.5px;line-height:1.45;font-weight:800}
   /* Next stranger: its OWN slim glass action row, far from the emoji row,
@@ -957,6 +962,31 @@
   .tool-hint img{width:16px;height:16px}
   .tool-hint svg{width:14px;height:14px}
   .tool-hint .hint-sep{opacity:.45;margin:0 2px}
+
+  /* No big outer box around Nickname + I am (inner boxes stay) */
+  .sheet{background:none;border:none;box-shadow:none;padding:0;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  .sheet::before{display:none}
+  /* AdSense placeholder (home, below Start chatting): space only, no box */
+  .adsense-slot{margin:14px auto 0;width:100%;max-width:320px;height:50px;
+    display:grid;place-items:center;
+    font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+  /* Home fits one mobile screen, no scroll */
+  #screen-home{overflow:hidden}
+  @media (max-height:800px){
+    .topbar{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:4px}
+    .brand-mark{width:36px;height:36px;flex-basis:36px}
+    .hero{padding-top:6px}
+    .hero h1{font-size:clamp(30px,8.5vw,40px);margin-top:10px}
+    .hero-sub{margin-top:7px;font-size:14px}
+    .sheet{margin-top:14px;padding:0}
+    .field + .field{margin-top:12px}
+    .nick-input{min-height:46px}
+    .seg-btn{min-height:47px}
+    .start-btn{min-height:52px;margin-top:14px}
+    .adsense-slot{margin-top:10px}
+    .home-foot{padding:10px 4px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
   .tool-hint.fading{opacity:0;transform:translateY(6px);pointer-events:none}
   @keyframes hint-in{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
 </style>
@@ -1018,10 +1048,6 @@
                placeholder="What should they call you?" />
       </div>
 
-      <div class="field">
-        <p class="field-label" id="avatar-label">Pick your face</p>
-        <div class="avatar-grid" id="avatar-grid" role="radiogroup" aria-labelledby="avatar-label"></div>
-      </div>
 
       <div class="field">
         <p class="field-label" id="iam-label">I am</p>
@@ -1050,11 +1076,11 @@
         Start chatting
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15M13.5 5.5 20 12l-6.5 6.5"/></svg>
       </button>
-      <p class="helper" id="helper">Choose Boy or Girl, then confirm you&rsquo;re 18+.</p>
+      <!-- AdSense placeholder: paste AdSense ad unit code inside #adsense-slot later -->
+      <div class="adsense-slot" id="adsense-slot" aria-label="Advertisement"><span>Advertisement</span></div>
     </div>
 
     <footer class="home-foot rise" style="--i:4">
-      <div class="trust-line">Anonymous · chats auto-delete</div>
       <nav class="foot-links" aria-label="Information">
         <button type="button" id="room-btn">Private room</button>
         <button type="button" data-panel="rules">Rules</button>
@@ -1133,7 +1159,7 @@
         <span class="tool-label">Next</span>
       </button>
       <button type="button" class="tool locked" id="secret-btn"
-              aria-label="Exchange a secret — unlocks when you become known">
+              aria-label="Send a secret — unlocks when you become known">
         <span class="tool-icon"><img class="emoji" src="data:image/png;base64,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" alt="" />
           <span class="tool-badge badge-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
           <span class="tool-badge badge-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg></span>
@@ -1252,7 +1278,7 @@
 
   /* ---------- State ---------- */
   var state = {
-    avatar: "1faf6",
+    avatar: "girl",
     gender: "",
     agreed: false,
     partnerIndex: -1,
@@ -1278,7 +1304,6 @@
     skillPoints: 0,
     slipped: false,
     secretDone: false,
-    voiceFilter: "Normal",
     hintShown: false,
     myId: null, partnerInfo: null, pendingRoom: "", secretMine: "", secretTheirs: "", secretMineQ: [], secretTheirsQ: [],
     secretShown: false, lastMid: 0
@@ -1349,8 +1374,7 @@
     });
     evtSource.addEventListener("secret", function(e){
       var d = JSON.parse(e.data);
-      if (d.text) state.secretTheirsQ.push(d.text);
-      maybeShowSecretPair();
+      if (d.text) addSecretBubble(d.text, "them");
     });
     evtSource.addEventListener("voice", function(e){
       var d = JSON.parse(e.data);
@@ -1382,20 +1406,36 @@
     state.myId = null;
     if (evtSource) { evtSource.close(); evtSource = null; }
   }
-  function maybeShowSecretPair(){
-    while (state.secretMineQ.length && state.secretTheirsQ.length){
-      var mine = state.secretMineQ.shift();
-      var theirs = state.secretTheirsQ.shift();
-      var pair = document.createElement("div");
-      pair.className = "secret-pair";
-      pair.innerHTML =
+  function addSecretBubble(text, who){
+    var wrap = document.createElement("div");
+    wrap.className = "secret-pair";
+    if (who === "mine"){
+      wrap.innerHTML =
         '<div class="secret-card mine"><div class="card-kicker">Your secret</div>' +
-        '<div class="secret-text">' + escapeHtml(mine) + '</div></div>' +
-        '<div class="secret-card theirs"><div class="card-kicker">' +
-        escapeHtml(partner().name) + '\u2019s secret</div>' +
-        '<div class="secret-text">' + escapeHtml(theirs) + '</div></div>';
-      messages.appendChild(pair);
-      bumpChemistry(10);
+        '<div class="secret-text">' + escapeHtml(text) + '</div></div>';
+      messages.appendChild(wrap);
+      bumpChemistry(5);
+    } else {
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "secret-card theirs tap-secret";
+      card.setAttribute("aria-label", "Tap to see secret");
+      card.innerHTML =
+        '<div class="card-kicker">' + escapeHtml(partner().name) + '\u2019s secret</div>' +
+        '<div class="tap-label"><span class="tap-lock">\uD83E\uDD2B</span>Tap to see secret</div>';
+      card.addEventListener("click", function(){
+        if (card.dataset.revealed) return;
+        card.dataset.revealed = "1";
+        card.classList.remove("tap-secret");
+        card.removeAttribute("aria-label");
+        card.innerHTML =
+          '<div class="card-kicker">' + escapeHtml(partner().name) + '\u2019s secret</div>' +
+          '<div class="secret-text revealing">' + escapeHtml(text) + '</div>';
+        bumpChemistry(10);
+        scrollMessages();
+      });
+      wrap.appendChild(card);
+      messages.appendChild(wrap);
     }
     scrollMessages();
     paintSecretBtn();
@@ -1403,6 +1443,11 @@
 
   /* Apple/iPhone-style emoji artwork, bundled as assets so it looks
      identical on iPhone and Android. */
+  /* Boy/Girl avatar = the same emoji images used in the gender selector */
+  function genderAvatarImg(g){
+    var btn = document.querySelector('.seg-btn[data-gender="' + (g === "boy" ? "boy" : "girl") + '"] img');
+    return btn ? btn.src : "";
+  }
   var AVATARS = [
     ["1faf6","Heart hands"],["1f60d","Heart eyes"],["1f970","Smiling with hearts"],
     ["1f618","Blowing a kiss"],["1f929","Star-struck"],["1f973","Partying"],
@@ -1437,7 +1482,7 @@
     var pi = state.partnerInfo || {};
     return { name: pi.name || "Stranger",
       gender: pi.gender === "boy" ? "Boy" : "Girl",
-      avatar: pi.avatar || "1fae3",
+      avatar: pi.gender === "boy" ? "boy" : "girl",
       rating: pi.ratings > 0 ? Number(pi.rating).toFixed(1) : null };
   }
   function replyText(){
@@ -1491,36 +1536,12 @@
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
   }
 
-  /* ---------- Avatar grid ---------- */
-  var grid = $("avatar-grid");
-  AVATARS.forEach(function(a, i){
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "avatar-tile" + (i === 0 ? " selected" : "");
-    b.setAttribute("role", "radio");
-    b.setAttribute("aria-checked", i === 0 ? "true" : "false");
-    b.setAttribute("aria-label", a[1]);
-    b.innerHTML = '<img class="emoji" src="' + emojiUri(a[0]) + '" alt="" />';
-    b.addEventListener("click", function(){
-      state.avatar = a[0];
-      grid.querySelectorAll(".avatar-tile").forEach(function(t){
-        t.classList.remove("selected");
-        t.setAttribute("aria-checked", "false");
-      });
-      /* restart the spring pop */
-      void b.offsetWidth;
-      b.classList.add("selected");
-      b.setAttribute("aria-checked", "true");
-      if (typeof applyAvatarFrame === "function") applyAvatarFrame();
-    });
-    grid.appendChild(b);
-  });
-
-  /* ---------- Gender segmented ---------- */
+  /* ---------- Gender segmented (avatar auto by gender) ---------- */
   var seg = $("gender-seg");
   seg.querySelectorAll(".seg-btn").forEach(function(btn){
     btn.addEventListener("click", function(){
       state.gender = btn.getAttribute("data-gender");
+      state.avatar = state.gender;
       seg.setAttribute("data-selected", state.gender);
       seg.querySelectorAll(".seg-btn").forEach(function(b){
         b.setAttribute("aria-checked", b === btn ? "true" : "false");
@@ -1542,19 +1563,6 @@
   function validate(){
     var ready = state.gender !== "" && state.agreed;
     $("start-btn").disabled = !ready;
-    var helper = $("helper");
-    if (ready){
-      helper.textContent = "You are all set. Someone is waiting.";
-      helper.classList.add("ready");
-    } else {
-      helper.classList.remove("ready");
-      if (state.gender === "" && !state.agreed)
-        helper.textContent = "Choose Boy or Girl, then confirm you\u2019re 18+.";
-      else if (state.gender === "")
-        helper.textContent = "Almost there \u2014 choose Boy or Girl.";
-      else
-        helper.textContent = "Almost there \u2014 confirm you\u2019re 18 or older.";
-    }
   }
 
   /* ---------- Searching ---------- */
@@ -2174,8 +2182,8 @@
     resetKnown();
     clearTickTimers();
     setChemistry(0);
-    $("partner-avatar-img").src = emojiUri(p.avatar);
-    $("rating-avatar-img").src = emojiUri(p.avatar);
+    $("partner-avatar-img").src = genderAvatarImg(p.avatar);
+    $("rating-avatar-img").src = genderAvatarImg(p.avatar);
     paintPartnerIdentity();
     paintPartnerStatus();
     paintVoiceLock();
@@ -2247,8 +2255,8 @@
     sb.classList.remove("done");
     $("secret-label").textContent = "Secret";
     sb.setAttribute("aria-label",
-      state.known ? "Exchange a secret" :
-      "Exchange a secret — unlocks when you become known");
+      state.known ? "Send a secret" :
+      "Send a secret — unlocks when you become known");
   }
   function closeEmojiTray(){
     $("quick-wrap").classList.remove("open");
@@ -2341,7 +2349,7 @@
     paintKnownBtn();
   });
 
-  /* ----- Exchange a secret: both reveal at the same moment ----- */
+  /* ----- Send a secret: partner taps to reveal ----- */
   var SECRETS = [
     "আমি এখনো মাঝে মাঝে নিজের পাঠানো মেসেজ নিজেই পড়ে হাসি।",
     "আমার প্রথম ক্রাশের নাম আজও ফোনে সেভ করা আছে।",
@@ -2349,14 +2357,14 @@
     "তোমার প্রথম লাইনটা আমি স্ক্রিনশট নিয়ে রেখেছি।"
   ];
   $("secret-btn").addEventListener("click", function(){
-    if (!state.known){ toast("Become Known first to exchange a secret"); return; }
-    openFeature("Exchange a secret",
-      '<p>One small secret each, revealed together. ' + escapeHtml(partner().name) +
-      ' is writing theirs too\u2026</p>' +
+    if (!state.known){ toast("Become Known first to send a secret"); return; }
+    openFeature("Send a secret",
+      '<p>Write one small secret. ' + escapeHtml(partner().name) +
+      ' gets it as \u201CTap to see secret\u201D and taps to reveal it.</p>' +
       '<input class="nick-input" id="secret-input" type="text" maxlength="120" autocomplete="off" ' +
       'placeholder="Write one small secret\u2026" style="margin-top:6px" />' +
       '<div class="feat-actions"><button type="button" class="ghost-btn" id="secret-cancel">Not yet</button>' +
-      '<button type="button" class="primary-btn" id="secret-reveal">Reveal together</button></div>',
+      '<button type="button" class="primary-btn" id="secret-reveal">Send secret</button></div>',
       function(body){
         var input = body.querySelector("#secret-input");
         setTimeout(function(){ input.focus({ preventScroll:true }); }, 350);
@@ -2364,11 +2372,10 @@
         function reveal(){
           var mine = input.value.trim();
           if (!mine){ toast("Write a small secret first"); input.focus(); return; }
-          state.secretMineQ.push(mine);
           api("/api/secret", { id: state.myId, text: mine });
           closePanel();
-          if (state.secretTheirsQ.length) maybeShowSecretPair();
-          else toast("Secret sent \u2014 waiting for " + partner().name + "\u2019s secret");
+          addSecretBubble(mine, "mine");
+          toast("Secret sent \u2014 " + partner().name + " taps to see it");
         }
         body.querySelector("#secret-reveal").addEventListener("click", reveal);
         input.addEventListener("keydown", function(e){ if (e.key === "Enter") reveal(); });
@@ -2749,11 +2756,7 @@
       '<div class="rec-mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></div>' +
       '<div class="rec-time" id="rec-time">0:00</div>' +
       '<div class="rec-wave" aria-hidden="true">' + bars + '</div>' +
-      '<div class="chip-row" id="voice-filters" style="justify-content:center;margin-top:16px">' +
-      ["Normal","Deep","Sweet"].map(function(f){
-        return '<button type="button" class="chip' + (f === state.voiceFilter ? " selected" : "") +
-          '" data-filter="' + f + '">' + f + ' voice</button>';
-      }).join("") + '</div></div>' +
+      '</div>' +
       '<div class="feat-actions"><button type="button" class="ghost-btn" id="voice-cancel">Cancel</button>' +
       '<button type="button" class="primary-btn" id="voice-send">Send voice</button></div>',
       function(body){
@@ -2771,14 +2774,6 @@
           el.textContent = "0:" + (secs < 10 ? "0" : "") + secs;
           if (secs >= 15) clearInterval(voiceTimer);
         }, 1000);
-        body.querySelectorAll("[data-filter]").forEach(function(chip){
-          chip.addEventListener("click", function(){
-            state.voiceFilter = chip.getAttribute("data-filter");
-            body.querySelectorAll("[data-filter]").forEach(function(c){
-              c.classList.toggle("selected", c === chip);
-            });
-          });
-        });
         function stopRec(cb){
           if (!voiceRecorder){ toast("Microphone is starting — wait a second"); cb(null); return; }
           if (voiceRecorder.state !== "inactive"){
@@ -2803,9 +2798,9 @@
               /* Strip ";codecs=opus" etc: data:audio/webm;codecs=opus;base64,..
                  was rejected by the server, so voice never reached partner. */
               var dataUrl = String(reader.result).replace(/^(data:audio\/[a-z0-9.+-]+);[^,]*?(;base64,)/i, "$1$2");
-              var bubble = addVoiceBubble(dur, state.voiceFilter, "me", dataUrl);
+              var bubble = addVoiceBubble(dur, "", "me", dataUrl);
               bumpChemistry(6);
-              api("/api/voice", { id: state.myId, data: dataUrl, dur: dur, filter: state.voiceFilter })
+              api("/api/voice", { id: state.myId, data: dataUrl, dur: dur, filter: "" })
                 .then(function(d){
                   if (d && d.ok) markDelivered(bubble);
                   else toast("Voice could not be sent — try again");
@@ -2826,7 +2821,7 @@
       '<div class="voice-wave" aria-hidden="true">' + heights.map(function(h){
         return '<span style="height:' + h + 'px"></span>';
       }).join("") + '</div>' +
-      '<div class="voice-meta">0:' + (dur < 10 ? "0" : "") + dur + '<br>' + escapeHtml(filter) + '</div>';
+      '<div class="voice-meta">0:' + (dur < 10 ? "0" : "") + dur + '</div>';
     if ((who || "me") === "me") attachTicks(d, false);
     messages.appendChild(d);
     scrollMessages();
@@ -2864,6 +2859,7 @@
 
   /* ----- Premium (demo unlock so every feature can be tried) ----- */
   function applyAvatarFrame(){
+    var grid = $("avatar-grid"); if (!grid) return;
     var sel = grid.querySelector(".avatar-tile.selected");
     grid.querySelectorAll(".avatar-tile").forEach(function(t){
       t.classList.remove("frame-gold","frame-neon","frame-rainbow");
@@ -3038,7 +3034,7 @@
       $("own-fill").style.width = (state.ownScore / 5 * 100) + "%";
     });
     var nick = $("nickname").value.trim();
-    $("share-avatar-img").src = emojiUri(state.avatar);
+    $("share-avatar-img").src = genderAvatarImg(state.gender || state.avatar);
     $("share-name").textContent = nick ? nick + "\u2019s flirt skill" : "Your flirt skill";
     $("share-level").textContent = level + " \u00B7 5-Minute Flirt Challenge";
     $("share-result").textContent = resultText;

@@ -47,13 +47,14 @@ function broadcastStats() {
 }
 
 function pairKey(a, b) { return [a, b].sort().join('|'); }
-const AVATARS = ['🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🤖','🫣','🥰','🫶','😍','😘','🤩','🥳','😇','🤭','💋','❤️‍🔥'];
+const AVATARS = ['🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🤖','🫣','🥰','🫶','😍','😘','🤩','🥳','😇','🤭','💋','❤️‍🔥','1faf6','1f60d','1f970','1f618','1f929','1f973','1f607','1f92d','1fae3','1f60e','1f48b','2764-fe0f-200d-1f525'];
 const LEVELS = ['Beginner','Rising','Pro','Expert','Legend'];
-function pub(c){ return { name: c.name || 'Mystery Crush', avatar: c.avatar || '🫣', level: c.level || 'Beginner', gender: c.gender, rating: c.rating || 0, ratings: c.ratings || 0 }; }
+function pub(c){ return { name: c.name || 'Stranger', avatar: c.avatar || '🫣', level: c.level || 'Beginner', gender: c.gender, rating: c.rating || 0, ratings: c.ratings || 0 }; }
 
 function canPair(a, b) {
   if (a.id === b.id) return false;
-  if (a.gender === b.gender) return false; // boy <-> girl only
+  if (a.room || b.room) { if (!a.room || a.room !== b.room) return false; }
+  else if (a.gender === b.gender) return false; // boy <-> girl only
   const exp = noRematch.get(pairKey(a.id, b.id));
   if (exp && exp > Date.now()) return false;
   return true;
@@ -218,7 +219,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
-  const body = await readBody(req, url.pathname === '/api/image' ? 4600000 : 10000);
+  const body = await readBody(req, (url.pathname === '/api/image' || url.pathname === '/api/voice') ? 4600000 : 10000);
 
   if (url.pathname === '/api/join') {
     if (body.adult !== true) return json(res, 400, { error: 'adult_required' });
@@ -234,6 +235,7 @@ const server = http.createServer(async (req, res) => {
       name,
       avatar: AVATARS.includes(body.avatar) ? body.avatar : '🫣',
       level: LEVELS.includes(body.level) ? body.level : 'Beginner',
+      room: typeof body.room === 'string' ? body.room.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,20) : '',
       rating: Math.max(0, Math.min(5, parseFloat(body.rating) || 0)),
       ratings: Math.max(0, Math.min(100000, parseInt(body.ratings, 10) || 0)),
     };
@@ -319,6 +321,42 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
 
+  if (url.pathname === '/api/known') {
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    send(partner, 'known_tap', {});
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/secret') {
+    const text = String(body.text || '').trim().slice(0, 120);
+    if (!text) return json(res, 400, { error: 'empty' });
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    send(partner, 'secret', { text });
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/voice') {
+    if (typeof body.data !== 'string' ||
+        !/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(body.data) ||
+        body.data.length > 3000000) return json(res, 400, { error: 'bad_voice' });
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (!partner) return json(res, 409, { error: 'no_partner' });
+    send(partner, 'voice', { data: body.data, dur: Math.max(1, Math.min(60, parseInt(body.dur,10)||1)), filter: String(body.filter||'Normal').slice(0,20) });
+    return json(res, 200, { ok: true });
+  }
+
+  if (url.pathname === '/api/block') {
+    const partner = client.partnerId ? clients.get(client.partnerId) : null;
+    if (partner) noRematch.set(pairKey(client.id, partner.id), Date.now() + 86400000);
+    leaveChat(client, 'blocked');
+    if (partner) noRematch.set(pairKey(client.id, partner.id), Date.now() + 86400000);
+    clients.delete(client.id);
+    broadcastStats();
+    return json(res, 200, { ok: true });
+  }
+
   if (url.pathname === '/api/next') {
     leaveChat(client, 'next');
     enqueue(client);
@@ -326,6 +364,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/report') {
+    if (body.stay) {
+      const p2 = client.partnerId ? clients.get(client.partnerId) : null;
+      if (p2) p2.reports++;
+      return json(res, 200, { ok: true });
+    }
     const partner = leaveChat(client, 'reported');
     if (partner) partner.reports++;
     enqueue(client);

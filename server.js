@@ -369,7 +369,7 @@ const server = http.createServer(async (req, res) => {
         body.data.length > 3000000) return json(res, 400, { error: 'bad_voice' });
     const partner = client.partnerId ? clients.get(client.partnerId) : null;
     if (!partner) return json(res, 409, { error: 'no_partner' });
-    send(partner, 'voice', { data: body.data, dur: Math.max(1, Math.min(60, parseInt(body.dur,10)||1)), filter: String(body.filter||'Normal').slice(0,20) });
+    send(partner, 'voice', { data: body.data, dur: Math.max(1, Math.min(60, parseInt(body.dur,10)||1)), filter: String(body.filter||'Normal').slice(0,20), mid: validMid(body.mid) || 'm' + id().slice(0, 12) });
     return json(res, 200, { ok: true });
   }
 

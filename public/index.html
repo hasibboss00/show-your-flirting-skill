@@ -1446,7 +1446,8 @@
   /* Boy/Girl avatar = the same emoji images used in the gender selector */
   function genderAvatarImg(g){
     var btn = document.querySelector('.seg-btn[data-gender="' + (g === "boy" ? "boy" : "girl") + '"] img');
-    return btn ? btn.src : "";
+    if (btn && btn.src) return btn.src;
+    return emojiUri(g === "boy" ? "1f466" : "1f467");
   }
   var AVATARS = [
     ["1faf6","Heart hands"],["1f60d","Heart eyes"],["1f970","Smiling with hearts"],
@@ -2094,8 +2095,10 @@
   function displayName(){ return state.known ? partner().name : maskedName(); }
   function paintPartnerIdentity(){
     $("partner-name").textContent = state.known ? partner().name : "Stranger \u00B7 " + maskedName();
-    var blur = state.known ? 0 : Math.max(3, 14 - state.chemistry * 0.22);
-    var scale = state.known ? 1 : 1.18;
+    /* No blur: Fayzur reported boy/girl picture not visible.
+       Avatar picture always shows clearly; name stays masked. */
+    var blur = 0;
+    var scale = 1;
     ["partner-avatar-img","rating-avatar-img"].forEach(function(id){
       var img = $(id);
       img.style.filter = blur ? "blur(" + blur.toFixed(1) + "px)" : "";

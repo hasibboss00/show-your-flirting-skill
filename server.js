@@ -56,7 +56,16 @@ function canPair(a, b) {
   if (a.room || b.room) { if (!a.room || a.room !== b.room) return false; }
   else if (a.gender === b.gender) return false; // boy <-> girl only
   const exp = noRematch.get(pairKey(a.id, b.id));
-  if (exp && exp > Date.now()) return false;
+  if (exp && exp > Date.now()) {
+    // Short cooldowns (Next/leave, 60s) only prefer a different partner:
+    // if both have already waited 10s+ with nobody else available, let
+    // them rematch instead of searching forever. Long blocks (report/
+    // block, hours) are never overridden.
+    const shortCooldown = exp - Date.now() <= 60000;
+    const bothWaited = Date.now() - (a.waitingSince || 0) > 10000 &&
+                       Date.now() - (b.waitingSince || 0) > 10000;
+    if (!(shortCooldown && bothWaited)) return false;
+  }
   return true;
 }
 

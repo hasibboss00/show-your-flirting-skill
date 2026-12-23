@@ -978,8 +978,7 @@
         </svg>
       </div>
       <div>
-        <div class="brand-name"><span>Show Your</span> <span>Flirting Skill</span></div>
-        <div class="brand-sub">Anonymous chat · No sign-up</div>
+
       </div>
     </div>
     <div class="mode-toggle" role="group" aria-label="Appearance">
@@ -1008,7 +1007,7 @@
           Premium
         </button>
       </div>
-      <h1 class="rise" style="--i:1">Can you turn a stranger into someone known in 5 minutes?</h1>
+      <h1 class="rise" style="--i:1">Show Your Flirting Skill</h1>
       <p class="hero-sub rise" style="--i:2">A mystery stranger, 5:00 on the clock. Both tap <strong>Known</strong> in time — or they slip away.</p>
     </div>
 
@@ -1567,7 +1566,17 @@
       (nick ? "Matching <strong>" + escapeHtml(nick) + "</strong>" : "Matching you") +
       " with a stranger \u00B7 <span class=\"online-count\">" + online + "</span> online now.";
     clearTimeout(state.searchTimer);
-    if (state.myId) { api("/api/next", { id: state.myId }); return; }
+    if (state.myId) {
+      api("/api/next", { id: state.myId }).then(function(d){
+        if (d && d.ok) return;
+        /* Server no longer knows this session (restart/cleanup): rejoin
+           fresh instead of searching forever with a dead id. */
+        state.myId = null;
+        if (evtSource) { evtSource.close(); evtSource = null; }
+        startSearching();
+      });
+      return;
+    }
     api("/api/join", { adult: state.agreed, gender: state.gender,
       name: nick, avatar: state.avatar,
       rating: state.ownScore, ratings: state.ownChats,
@@ -2702,10 +2711,12 @@
   });
 
   /* ----- Voice note (real recording, same UI) ----- */
-  var voiceTimer = null, voiceRecorder = null, voiceChunks = [], voiceStream = null;
+  var voiceTimer = null, voiceRecorder = null, voiceChunks = [], voiceStream = null, voiceMicFailed = false;
   function openVoice(){
     var secs = 0;
     voiceChunks = [];
+    voiceMicFailed = false;
+    voiceRecorder = null;
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder){
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
         voiceStream = stream;
@@ -2714,8 +2725,18 @@
         voiceRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
         voiceRecorder.ondataavailable = function(e){ if (e.data.size) voiceChunks.push(e.data); };
         voiceRecorder.start(250);
-      }).catch(function(){ toast("Microphone permission needed for voice notes"); });
+      }).catch(function(){
+        /* Android also blocks the permission prompt when another app's
+           bubble/overlay is on screen — tell the user exactly that. */
+        voiceMicFailed = true;
+        toast("Microphone blocked — close bubbles/overlays from other apps, allow mic permission, then try again");
+        var sendBtn = document.querySelector("#voice-send");
+        if (sendBtn) sendBtn.disabled = true;
+        var recTime = document.querySelector("#rec-time");
+        if (recTime) recTime.textContent = "Mic blocked";
+      });
     } else {
+      voiceMicFailed = true;
       toast("Voice recording is not supported on this browser");
     }
     var bars = "";
@@ -2736,11 +2757,17 @@
       '<div class="feat-actions"><button type="button" class="ghost-btn" id="voice-cancel">Cancel</button>' +
       '<button type="button" class="primary-btn" id="voice-send">Send voice</button></div>',
       function(body){
+        if (voiceMicFailed){
+          var sb = body.querySelector("#voice-send");
+          if (sb) sb.disabled = true;
+          var rt = body.querySelector("#rec-time");
+          if (rt) rt.textContent = "Mic blocked";
+        }
         clearInterval(voiceTimer);
         voiceTimer = setInterval(function(){
           secs++;
           var el = body.querySelector("#rec-time");
-          if (!el){ clearInterval(voiceTimer); return; }
+          if (!el || voiceMicFailed){ clearInterval(voiceTimer); return; }
           el.textContent = "0:" + (secs < 10 ? "0" : "") + secs;
           if (secs >= 15) clearInterval(voiceTimer);
         }, 1000);

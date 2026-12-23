@@ -80,7 +80,7 @@ function tryMatch() {
         const shared = commonInterests(a, b);
         // match them
         queue.splice(j, 1); queue.splice(i, 1);
-        a.partnerId = b.id; b.partnerId = a.id; a.strikes = 0; b.strikes = 0;
+        a.partnerId = b.id; b.partnerId = a.id; a.strikes = 0; b.strikes = 0; a.knownTap = b.knownTap = false;
         a.lastPartnerId = b.id; b.lastPartnerId = a.id;
         a.chatStartedAt = b.chatStartedAt = Date.now();
         const starter = STARTERS[Math.floor(Math.random() * STARTERS.length)];
@@ -324,7 +324,9 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/known') {
     const partner = client.partnerId ? clients.get(client.partnerId) : null;
     if (!partner) return json(res, 409, { error: 'no_partner' });
+    client.knownTap = true;
     send(partner, 'known_tap', {});
+    if (partner.knownTap) { send(client, 'known_both', {}); send(partner, 'known_both', {}); }
     return json(res, 200, { ok: true });
   }
 
@@ -339,7 +341,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/api/voice') {
     if (typeof body.data !== 'string' ||
-        !/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(body.data) ||
+        !/^data:audio\/[a-z0-9.+-]+(?:;codecs=[a-z0-9.,+-]+)?;base64,[A-Za-z0-9+/=]+$/.test(body.data) ||
         body.data.length > 3000000) return json(res, 400, { error: 'bad_voice' });
     const partner = client.partnerId ? clients.get(client.partnerId) : null;
     if (!partner) return json(res, 409, { error: 'no_partner' });

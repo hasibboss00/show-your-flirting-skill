@@ -116,8 +116,7 @@
   /* ============ App column ============ */
   .app{position:relative;z-index:1;width:min(100%,560px);margin:0 auto;padding:0 clamp(18px,5vw,28px);
        display:flex;flex-direction:column;min-height:100dvh}
-  .app.chat-mode{position:fixed;left:0;right:0;top:0;
-    height:100dvh;min-height:0;overflow:hidden}
+  .app.chat-mode{position:fixed;inset:0;height:auto;min-height:0;overflow:hidden}
   body.chat-lock{overflow:hidden;overscroll-behavior:none}
   .app.chat-mode .topbar,.app.chat-mode .chat-head,.app.chat-mode .chem-row,
   .app.chat-mode .tool-hint,.app.chat-mode .quick-wrap,.app.chat-mode .toolbar,
@@ -1002,6 +1001,8 @@
   .bubble{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .bubble.swiping{transition:none;z-index:2}
   .bubble.swipe-back{transition:transform .25s var(--ease-out)}
+  .bubble{touch-action:pan-y;will-change:transform}
+  .bubble.swiping{transition:none!important;animation:none!important}
   .reply-quote{display:block;margin:-2px 0 7px;padding:7px 10px;border-radius:12px;
     background:rgba(128,128,140,.18);border-left:3px solid var(--accent);
     font-size:13px;line-height:1.35;font-weight:600;opacity:.92;

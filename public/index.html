@@ -117,7 +117,7 @@
   .app{position:relative;z-index:1;width:min(100%,560px);margin:0 auto;padding:0 clamp(18px,5vw,28px);
        display:flex;flex-direction:column;min-height:100dvh}
   .app.chat-mode{position:fixed;left:0;right:0;top:0;
-    height:100lvh;min-height:0;overflow:hidden;box-sizing:border-box;padding-bottom:env(keyboard-inset-height,0px)}
+    height:100lvh;min-height:0;overflow:hidden;box-sizing:border-box;padding-bottom:var(--kb,0px)}
   body.chat-lock{overflow:hidden;overscroll-behavior:none}
   .app.chat-mode .topbar,.app.chat-mode .chat-head,.app.chat-mode .chem-row,
   .app.chat-mode .tool-hint,.app.chat-mode .quick-wrap,.app.chat-mode .toolbar,
@@ -2101,7 +2101,20 @@
   }
   /* Keyboard: size the chat to the visual viewport so the composer
      sits right above the keyboard and messages stay scrolled down. */
-  if (navigator.virtualKeyboard) navigator.virtualKeyboard.overlaysContent = true;
+  if (navigator.virtualKeyboard){
+    navigator.virtualKeyboard.overlaysContent = true;
+    navigator.virtualKeyboard.addEventListener("geometrychange", function(e){
+      var h = e.target.boundingRect ? e.target.boundingRect.height : 0;
+      document.documentElement.style.setProperty("--kb", h + "px");
+      fitViewport();
+    });
+  }
+  document.addEventListener("focusout", function(){
+    setTimeout(function(){
+      if (!document.activeElement || document.activeElement.id !== "chat-input")
+        document.documentElement.style.setProperty("--kb", "0px");
+    }, 120);
+  });
   function fitViewport(){
     if (state.chatActive) scrollMessages();
   }

@@ -2161,9 +2161,9 @@
     reveal = Math.min(reveal, Math.max(1, name.length - 1));
     return name.slice(0, reveal) + "\u2022".repeat(name.length - reveal);
   }
-  function displayName(){ return state.known ? partner().name : maskedName(); }
+  function displayName(){ return partner().name; }
   function paintPartnerIdentity(){
-    $("partner-name").textContent = state.known ? partner().name : "Stranger \u00B7 " + maskedName();
+    $("partner-name").textContent = partner().name;
     /* No blur: Fayzur reported boy/girl picture not visible.
        Avatar picture always shows clearly; name stays masked. */
     var blur = 0;

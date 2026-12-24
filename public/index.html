@@ -2103,11 +2103,19 @@
      sits right above the keyboard and messages stay scrolled down. */
   function fitViewport(){
     if (window.visualViewport){
-      document.documentElement.style.setProperty("--app-h", window.visualViewport.height + "px");
-      document.documentElement.style.setProperty("--app-top", window.visualViewport.offsetTop + "px");
+      var vv = window.visualViewport;
+      var keyboardOpen = vv.height < window.innerHeight * 0.85;
+      if (keyboardOpen){
+        document.documentElement.style.setProperty("--app-h", vv.height + "px");
+        document.documentElement.style.setProperty("--app-top", vv.offsetTop + "px");
+      } else {
+        document.documentElement.style.removeProperty("--app-h");
+        document.documentElement.style.removeProperty("--app-top");
+      }
     }
     if (state.chatActive) scrollMessages();
   }
+  document.addEventListener("focusout", function(){ setTimeout(fitViewport, 60); setTimeout(fitViewport, 300); });
   if (window.visualViewport){
     window.visualViewport.addEventListener("resize", fitViewport);
     window.visualViewport.addEventListener("scroll", fitViewport);

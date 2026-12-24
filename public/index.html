@@ -117,7 +117,7 @@
   .app{position:relative;z-index:1;width:min(100%,560px);margin:0 auto;padding:0 clamp(18px,5vw,28px);
        display:flex;flex-direction:column;min-height:100dvh}
   .app.chat-mode{position:fixed;left:0;right:0;top:0;
-    height:var(--app-h,100dvh);min-height:0;overflow:hidden}
+    height:100lvh;min-height:0;overflow:hidden;box-sizing:border-box;padding-bottom:env(keyboard-inset-height,0px)}
   body.chat-lock{overflow:hidden;overscroll-behavior:none}
   .app.chat-mode .topbar,.app.chat-mode .chat-head,.app.chat-mode .chem-row,
   .app.chat-mode .tool-hint,.app.chat-mode .quick-wrap,.app.chat-mode .toolbar,
@@ -2101,20 +2101,10 @@
   }
   /* Keyboard: size the chat to the visual viewport so the composer
      sits right above the keyboard and messages stay scrolled down. */
-  var maxViewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (navigator.virtualKeyboard) navigator.virtualKeyboard.overlaysContent = true;
   function fitViewport(){
-    if (window.visualViewport){
-      var vv = window.visualViewport;
-      if (vv.height > maxViewportH) maxViewportH = vv.height;
-      var keyboardOpen = vv.height < maxViewportH * 0.85;
-      document.documentElement.style.setProperty("--app-h",
-        (keyboardOpen ? vv.height : maxViewportH) + "px");
-    }
     if (state.chatActive) scrollMessages();
   }
-  document.addEventListener("focusout", function(){
-    setTimeout(fitViewport, 80); setTimeout(fitViewport, 350);
-  });
   if (window.visualViewport){
     window.visualViewport.addEventListener("resize", fitViewport);
     window.visualViewport.addEventListener("scroll", fitViewport);

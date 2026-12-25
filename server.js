@@ -200,14 +200,6 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/og.jpg') {
-    fs.readFile(path.join(__dirname, 'public', 'og.b64'), 'utf8', (err, data) => {
-      if (err) { res.writeHead(404); return res.end('not found'); }
-      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
-      res.end(Buffer.from(data.trim(), 'base64'));
-    });
-    return;
-  }
-  if (req.method === 'GET' && url.pathname === '/og.jpg') {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
     return res.end(Buffer.from(OG_JPG_B64, 'base64'));
   }

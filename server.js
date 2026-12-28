@@ -187,6 +187,13 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+
+// Crush confession feed (in-memory; resets on restart)
+let confessions=[];let confSeq=1;
+function seedConfessions(){confessions=[
+{id:confSeq++,inst:'University of Dhaka',cat:'university',txt:'Tomake protidin campus-e dekhi. Onekbar kotha bolte cheyechi, kintu kokhono bola hoyni. Maybe one day... ❤️',like:142,loved:false,time:'15 min ago',ts:Date.now()-900000,comments:['Sahos kore bole felo!'],icon:'🎭'},
+{id:confSeq++,inst:'Dhaka College',cat:'college',txt:'Library te protidin ekjon ke dekhi, kotha bolar sahos hoy na 🙂',like:42,loved:false,time:'2 hrs ago',ts:Date.now()-7200000,comments:['Same obostha amar o'],icon:'🦊'}];}
+seedConfessions();
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
 
@@ -199,6 +206,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+
+  if (req.method === 'GET' && url.pathname === '/chat') { fs.readFile(path.join(__dirname,'public','chat.html'),(e,d)=>{if(e){res.writeHead(500);return res.end('error');}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(d);}); return; }
+  if (req.method === 'GET' && url.pathname === '/api/confessions') return json(res,200,{posts:confessions});
   if (req.method === 'GET' && url.pathname === '/og.jpg') {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
     return res.end(Buffer.from(OG_JPG_B64, 'base64'));
@@ -250,6 +260,15 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
   const body = await readBody(req, (url.pathname === '/api/image' || url.pathname === '/api/voice') ? 4600000 : 10000);
 
+
+  if (url.pathname === '/api/confessions') {
+    const txt=String(body.txt||'').trim().slice(0,500), inst=String(body.inst||'').trim().slice(0,90);
+    if(!txt||!inst) return json(res,400,{error:'missing'});
+    const p={id:confSeq++,inst,cat:body.cat==='university'?'university':'college',txt,like:0,loved:false,time:'Just now',ts:Date.now(),comments:[],icon:String(body.icon||'🎭').slice(0,4)};
+    confessions.unshift(p); confessions=confessions.slice(0,500); return json(res,200,{ok:true,post:p});
+  }
+  if (url.pathname === '/api/confessions/like') { const p=confessions.find(x=>x.id===body.id); if(p)p.like=Math.max(0,p.like+1); return json(res,200,{ok:true}); }
+  if (url.pathname === '/api/confessions/comment') { const p=confessions.find(x=>x.id===body.id); const t=String(body.txt||'').trim().slice(0,300); if(p&&t)p.comments.push(t); return json(res,200,{ok:true}); }
   if (url.pathname === '/api/join') {
     if (body.adult !== true) return json(res, 400, { error: 'adult_required' });
     if (body.gender !== 'boy' && body.gender !== 'girl') return json(res, 400, { error: 'gender_required' });

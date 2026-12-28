@@ -63,7 +63,7 @@ nav button.on{color:#ef2d7b;font-weight:900}.plus{width:56px;height:56px;border-
 <button class="primary" onclick="publish()">Post anonymously</button></section>
 
 <section id="profile" class="screen"><h1 class="big">Profile</h1><div class="muted">Your anonymous campus identity.</div>
-<div class="profilecard"><div class="bigavatar" id="bigavatar">🎭</div><div class="tags" style="justify-content:center" id="iconpick"></div><h2>Anonymous</h2><div class="muted" id="profilecampus">All campuses</div>
+<div class="profilecard"><div class="bigavatar" id="bigavatar">🎭</div><h2>Anonymous</h2><div class="muted" id="profilecampus">All campuses</div>
 <div class="stats"><div><b id="statposts">0</b><span>Posts</span></div><div><b id="statlikes">0</b><span>Reactions</span></div><div><b id="statcomments">0</b><span>Comments</span></div></div>
 <button class="primary" onclick="show('post')">Write a confession</button></div>
 <div id="myposts"></div></section>
@@ -105,8 +105,7 @@ const _love=love;love=function(i){_love(i);fetch('/api/confessions/like',{method
 const _addComment=addComment;addComment=function(i){const v=document.getElementById('ci'+i).value.trim();_addComment(i);if(v)fetch('/api/confessions/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:posts[i].id,txt:v})}).catch(()=>{})};
 // profile icon
 const ICONS=['🎭','🦊','🐼','😎','🔥','💘','🌙','⭐','🦁','🐸','🥰','😍'];
-function setIcon(ic){localStorage.setItem('fsicon',ic);document.getElementById('bigavatar').textContent=ic;document.getElementById('headavatar').textContent=ic;document.getElementById('navprofileicon').textContent=ic;toast('Profile icon set '+ic)}
-document.getElementById('iconpick').innerHTML=ICONS.map(ic=>`<button onclick="setIcon('${ic}')">${ic}</button>`).join('');
-setIcon(localStorage.getItem('fsicon')||'🎭');
+function setIcon(ic){document.getElementById('bigavatar').textContent=ic;document.getElementById('headavatar').textContent=ic}
+setIcon('🎭');
 renderInst();renderPostInst();renderFeed();loadPosts();
 </script></body></html>

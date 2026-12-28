@@ -212,11 +212,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/confessions') return json(res,200,{posts:confessions});
   if (req.method === 'GET' && url.pathname === '/api/notifications') { const items=notifications.filter(n=>n.owner===url.searchParams.get('owner')); return json(res,200,{count:items.filter(n=>!n.read).length,items:items.slice(0,20)}); }
   if (req.method === 'GET' && (url.pathname === '/favicon.png' || url.pathname === '/favicon.ico')) { res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'}); return res.end(Buffer.from(FAVICON_PNG_B64,'base64')); }
-  if (req.method === 'GET' && url.pathname === '/og.jpg') {
+  if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/og.jpg') {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
     return res.end(Buffer.from(OG_JPG_B64, 'base64'));
   }
-  if (req.method === 'GET' && url.pathname === '/ads.txt') {
+  if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/ads.txt') {
     fs.readFile(path.join(__dirname, 'public', 'ads.txt'), (err, data) => {
       if (err) { res.writeHead(404); return res.end('not found'); }
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });

@@ -225,6 +225,8 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
     return res.end(Buffer.from(OG_JPG_B64, 'base64'));
   }
+  if (url.pathname === '/sitemap.xml') { res.writeHead(200,{'Content-Type':'application/xml'}); return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://flirtingskill.xyz/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url></urlset>'); }
+  if (url.pathname === '/robots.txt') { res.writeHead(200,{'Content-Type':'text/plain'}); return res.end('User-agent: *\nAllow: /\nSitemap: https://flirtingskill.xyz/sitemap.xml\n'); }
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/ads.txt') {
     fs.readFile(path.join(__dirname, 'public', 'ads.txt'), (err, data) => {
       if (err) { res.writeHead(404); return res.end('not found'); }

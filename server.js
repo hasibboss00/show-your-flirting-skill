@@ -213,7 +213,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/notifications') { const items=notifications.filter(n=>n.owner===url.searchParams.get('owner')); return json(res,200,{count:items.filter(n=>!n.read).length,items:items.slice(0,20)}); }
   if (req.method === 'GET' && (url.pathname === '/favicon.png' || url.pathname === '/favicon.ico')) { res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'}); return res.end(Buffer.from(FAVICON_PNG_B64,'base64')); }
   if (req.method === 'GET' && url.pathname === '/og.jpg') {
-    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
     return res.end(Buffer.from(OG_JPG_B64, 'base64'));
   }
   if (req.method === 'GET' && url.pathname === '/ads.txt') {
